@@ -248,7 +248,7 @@ export default {
           SELECT p.*, o.id as linked_order_id, o.order_number as linked_order_number, o.customer_name as linked_customer_name
           FROM products p
           LEFT JOIN orders o ON o.products LIKE '%' || p.id || '%'
-          ORDER BY p.created_at DESC, p.id DESC
+          ORDER BY CASE WHEN p.status = 'AVAILABLE' THEN 0 ELSE 1 END, p.created_at DESC, p.id DESC
         `).all();
 
         const formatted = results.map(row => ({
@@ -476,7 +476,7 @@ export default {
           query += ' WHERE ' + conditions.join(' AND ');
         }
 
-        query += ' ORDER BY created_at DESC, id DESC';
+        query += ' ORDER BY CASE WHEN status = \'AVAILABLE\' THEN 0 ELSE 1 END, created_at DESC, id DESC';
 
         const { results } = await env.DB.prepare(query).bind(...params).all();
 

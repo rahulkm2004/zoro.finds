@@ -6761,6 +6761,19 @@ let HOODIES = [
     description: "O!Oi Studio Korea streetwear pullover hoodie in warm cream beige. Features embroidered baby blue O!Oi chenille letter applique and stitched '©COPYRIGHT SINCE 1990 oi studio co., Ltd.' text across the chest, drawstring hood, kangaroo front pocket, and ribbed hem & cuffs. Authentic Pre-owned Hoodie.", status: "sold" }
 ];
 
+// Ensure initial array order has all AVAILABLE products at the top (newest first), and SOLD_OUT products below
+(function initSortProducts() {
+  const isSold = (p) => p.status === "sold" || p.status === "SOLD_OUT" || p.status === "sold_out";
+  PRODUCTS = [
+    ...PRODUCTS.filter(p => !isSold(p)),
+    ...PRODUCTS.filter(p => isSold(p))
+  ];
+  HOODIES = [
+    ...HOODIES.filter(p => !isSold(p)),
+    ...HOODIES.filter(p => isSold(p))
+  ];
+})();
+
 /* =========================================================================
    APPLICATION STATE & CORE HELPERS
 ========================================================================= */
@@ -7048,11 +7061,20 @@ function findProductById(id) {
 }
 
 function getTabBaseItems(tab) {
+  const isSold = (p) => p.status === "sold" || p.status === "SOLD_OUT" || p.status === "sold_out";
   if (tab === "HOODIES") {
-    return HOODIES.filter(h => !h.isArchive && h.status !== "archived" && h.status !== "ARCHIVED" && isProductReleased(h));
+    const unarchived = HOODIES.filter(h => !h.isArchive && h.status !== "archived" && h.status !== "ARCHIVED" && isProductReleased(h));
+    return [
+      ...unarchived.filter(h => !isSold(h)),
+      ...unarchived.filter(h => isSold(h))
+    ];
   }
   if (tab === "JACKETS") {
-    return PRODUCTS.filter(p => !p.isArchive && p.status !== "archived" && p.status !== "ARCHIVED" && isProductReleased(p));
+    const unarchived = PRODUCTS.filter(p => !p.isArchive && p.status !== "archived" && p.status !== "ARCHIVED" && isProductReleased(p));
+    return [
+      ...unarchived.filter(p => !isSold(p)),
+      ...unarchived.filter(p => isSold(p))
+    ];
   }
   if (tab === "ARCHIVE") {
     // Archive only contains items explicitly marked as archived
@@ -8336,18 +8358,36 @@ function renderActiveCollection() {
     displayItems = displayItems.filter(p => Array.isArray(p.sizes) && p.sizes.includes(currentSize));
   }
 
-  if (currentSort === "low-high") {
-    displayItems = [...displayItems].sort((a, b) => {
-      const pa = parsePrice(a.price);
-      const pb = parsePrice(b.price);
-      return pa - pb;
-    });
-  } else if (currentSort === "high-low") {
-    displayItems = [...displayItems].sort((a, b) => {
-      const pa = parsePrice(a.price);
-      const pb = parsePrice(b.price);
-      return pb - pa;
-    });
+  const isSold = (p) => p.status === "sold" || p.status === "SOLD_OUT" || p.status === "sold_out";
+
+  if (currentTab === "JACKETS" || currentTab === "HOODIES") {
+    if (currentSort === "low-high") {
+      const avail = displayItems.filter(p => !isSold(p)).sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
+      const sold = displayItems.filter(p => isSold(p)).sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
+      displayItems = [...avail, ...sold];
+    } else if (currentSort === "high-low") {
+      const avail = displayItems.filter(p => !isSold(p)).sort((a, b) => parsePrice(b.price) - parsePrice(a.price));
+      const sold = displayItems.filter(p => isSold(p)).sort((a, b) => parsePrice(b.price) - parsePrice(a.price));
+      displayItems = [...avail, ...sold];
+    } else {
+      const avail = displayItems.filter(p => !isSold(p));
+      const sold = displayItems.filter(p => isSold(p));
+      displayItems = [...avail, ...sold];
+    }
+  } else {
+    if (currentSort === "low-high") {
+      displayItems = [...displayItems].sort((a, b) => {
+        const pa = parsePrice(a.price);
+        const pb = parsePrice(b.price);
+        return pa - pb;
+      });
+    } else if (currentSort === "high-low") {
+      displayItems = [...displayItems].sort((a, b) => {
+        const pa = parsePrice(a.price);
+        const pb = parsePrice(b.price);
+        return pb - pa;
+      });
+    }
   }
 
   renderCatalogueView(displayItems);
@@ -9656,12 +9696,17 @@ async function fetchProductsFromDB(force = false) {
       }
     });
 
+    const isSold = (p) => p.status === 'SOLD_OUT' || p.status === 'sold' || p.status === 'sold_out';
     if (dbJackets.length > 0) {
       const dbMap = new Map(dbJackets.map(j => [j.id, j]));
       PRODUCTS = PRODUCTS.map(p => {
         if (dbMap.has(p.id)) return { ...p, ...dbMap.get(p.id) };
         return p;
       });
+      PRODUCTS = [
+        ...PRODUCTS.filter(p => !isSold(p)),
+        ...PRODUCTS.filter(p => isSold(p))
+      ];
     }
     if (dbHoodies.length > 0) {
       const dbMap = new Map(dbHoodies.map(h => [h.id, h]));
@@ -9669,6 +9714,10 @@ async function fetchProductsFromDB(force = false) {
         if (dbMap.has(p.id)) return { ...p, ...dbMap.get(p.id) };
         return p;
       });
+      HOODIES = [
+        ...HOODIES.filter(p => !isSold(p)),
+        ...HOODIES.filter(p => isSold(p))
+      ];
     }
 
     // Refresh active view to reflect updated database status
