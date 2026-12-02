@@ -461,23 +461,34 @@ Razorpay Payment ID: ${order.razorpay_payment_id || 'N/A'}
 async function sendAdminOrderNotification(order, env = {}) {
   const apiKey = (env.MAILJET_API_KEY || (typeof process !== 'undefined' ? process.env?.MAILJET_API_KEY : '') || '').trim();
   const apiSecret = (env.MAILJET_API_SECRET || (typeof process !== 'undefined' ? process.env?.MAILJET_API_SECRET : '') || '').trim();
-  const senderEmail = (env.MAILJET_SENDER_EMAIL || (typeof process !== 'undefined' ? process.env?.MAILJET_SENDER_EMAIL : '') || '').trim();
-  const senderName = (env.MAILJET_SENDER_NAME || (typeof process !== 'undefined' ? process.env?.MAILJET_SENDER_NAME : '') || 'ZORO.FINDS').trim();
+  const adminSenderEmail = (env.ADMIN_NOTIFICATION_SENDER_EMAIL || (typeof process !== 'undefined' ? process.env?.ADMIN_NOTIFICATION_SENDER_EMAIL : '') || '').trim();
+  const customerSenderEmail = (env.MAILJET_SENDER_EMAIL || (typeof process !== 'undefined' ? process.env?.MAILJET_SENDER_EMAIL : '') || '').trim();
+  const senderName = 'ZORO.FINDS Orders';
   const adminEmail = (env.ADMIN_ORDER_EMAIL || (typeof process !== 'undefined' ? process.env?.ADMIN_ORDER_EMAIL : '') || '').trim();
 
-  // Guard: If Mailjet credentials are not configured, log and gracefully skip without failing order
-  if (!apiKey || !apiSecret || !senderEmail || !adminEmail) {
+  // Guard: Admin notifications MUST use ADMIN_NOTIFICATION_SENDER_EMAIL and never fall back to customer MAILJET_SENDER_EMAIL
+  if (!apiKey || !apiSecret || !adminSenderEmail || !adminEmail) {
     const missing = [
       !apiKey && 'MAILJET_API_KEY',
       !apiSecret && 'MAILJET_API_SECRET',
-      !senderEmail && 'MAILJET_SENDER_EMAIL',
+      !adminSenderEmail && 'ADMIN_NOTIFICATION_SENDER_EMAIL',
       !adminEmail && 'ADMIN_ORDER_EMAIL'
     ].filter(Boolean);
     console.warn(`[Mailjet] Admin notification skipped: Missing required environment variables: ${missing.join(', ')}`);
     return {
       success: false,
       skipped: true,
-      error: `Mailjet environment variables not configured (${missing.join(', ')})`
+      error: `Mailjet admin sender environment variables not configured (${missing.join(', ')})`
+    };
+  }
+
+  // Guard: Enforce separation between admin notification sender and customer email sender
+  if (customerSenderEmail && adminSenderEmail.toLowerCase() === customerSenderEmail.toLowerCase()) {
+    console.error('[Mailjet] Admin notification blocked: ADMIN_NOTIFICATION_SENDER_EMAIL must be different from customer MAILJET_SENDER_EMAIL.');
+    return {
+      success: false,
+      skipped: true,
+      error: 'ADMIN_NOTIFICATION_SENDER_EMAIL must not reuse customer MAILJET_SENDER_EMAIL'
     };
   }
 
@@ -494,7 +505,7 @@ async function sendAdminOrderNotification(order, env = {}) {
     Messages: [
       {
         From: {
-          Email: senderEmail,
+          Email: adminSenderEmail,
           Name: senderName
         },
         To: [

@@ -185,21 +185,22 @@ export default {
     // Safe admin test to verify Mailjet configuration and connectivity
     // =========================================================================
     if (request.method === 'POST' && pathname === '/api/test-mailjet') {
-      const apiKey = env.MAILJET_API_KEY;
-      const apiSecret = env.MAILJET_API_SECRET;
-      const senderEmail = env.MAILJET_SENDER_EMAIL;
-      const senderName = env.MAILJET_SENDER_NAME || 'ZORO.FINDS';
-      const adminEmail = env.ADMIN_ORDER_EMAIL;
+      const apiKey = (env.MAILJET_API_KEY || '').trim();
+      const apiSecret = (env.MAILJET_API_SECRET || '').trim();
+      const adminSenderEmail = (env.ADMIN_NOTIFICATION_SENDER_EMAIL || '').trim();
+      const customerSenderEmail = (env.MAILJET_SENDER_EMAIL || '').trim();
+      const senderName = 'ZORO.FINDS Orders';
+      const adminEmail = (env.ADMIN_ORDER_EMAIL || '').trim();
 
       const detected = {
         MAILJET_API_KEY: !!apiKey,
         MAILJET_API_SECRET: !!apiSecret,
-        MAILJET_SENDER_EMAIL: !!senderEmail,
-        MAILJET_SENDER_NAME: !!senderName,
+        ADMIN_NOTIFICATION_SENDER_EMAIL: !!adminSenderEmail,
+        MAILJET_SENDER_EMAIL: !!customerSenderEmail,
         ADMIN_ORDER_EMAIL: !!adminEmail
       };
 
-      const allConfigured = apiKey && apiSecret && senderEmail && adminEmail;
+      const allConfigured = apiKey && apiSecret && adminSenderEmail && adminEmail;
 
       if (!allConfigured) {
         return jsonResponse({
@@ -207,7 +208,17 @@ export default {
           variables_detected: detected,
           email_api_successful: false,
           email_delivered: false,
-          error: 'Missing one or more required Mailjet environment variables in Cloudflare runtime.'
+          error: 'Missing one or more required Mailjet admin notification environment variables (ADMIN_NOTIFICATION_SENDER_EMAIL must be configured separately; no fallback to customer MAILJET_SENDER_EMAIL).'
+        }, 400);
+      }
+
+      if (customerSenderEmail && adminSenderEmail.toLowerCase() === customerSenderEmail.toLowerCase()) {
+        return jsonResponse({
+          configuration_detected: false,
+          variables_detected: detected,
+          email_api_successful: false,
+          email_delivered: false,
+          error: 'ADMIN_NOTIFICATION_SENDER_EMAIL must be separate from customer MAILJET_SENDER_EMAIL.'
         }, 400);
       }
 
@@ -216,12 +227,12 @@ export default {
         Messages: [
           {
             From: {
-              Email: senderEmail.trim(),
-              Name: senderName.trim()
+              Email: adminSenderEmail,
+              Name: senderName
             },
             To: [
               {
-                Email: adminEmail.trim(),
+                Email: adminEmail,
                 Name: 'ZORO.FINDS Admin'
               }
             ],
@@ -263,15 +274,30 @@ export default {
           body: JSON.stringify(payload)
         });
 
-        const result = await response.json();
+        const rawText = await response.text();
+        let result = {};
+        try {
+          result = rawText ? JSON.parse(rawText) : {};
+        } catch (parseErr) {
+          return jsonResponse({
+            configuration_detected: true,
+            variables_detected: detected,
+            email_api_successful: false,
+            email_delivered: false,
+            api_status: response.status,
+            error: `Mailjet returned non-JSON response (HTTP ${response.status})`
+          }, response.status || 500);
+        }
 
         if (!response.ok) {
           return jsonResponse({
             configuration_detected: true,
+            variables_detected: detected,
             email_api_successful: false,
             email_delivered: false,
             api_status: response.status,
-            error: result.ErrorMessage || result.message || 'Mailjet API responded with an error.'
+            error: result.ErrorMessage || result.Messages?.[0]?.Errors?.[0]?.ErrorMessage || result.message || 'Mailjet API responded with an error.',
+            details: result.Messages?.[0]?.Errors || result
           }, response.status);
         }
 
@@ -281,14 +307,17 @@ export default {
         return jsonResponse({
           configuration_detected: true,
           variables_detected: detected,
+          admin_sender_name: senderName,
           email_api_successful: true,
           email_delivered: isSuccess,
           message_status: msgStatus,
-          message_id: result.Messages?.[0]?.To?.[0]?.MessageID || null
+          message_id: result.Messages?.[0]?.To?.[0]?.MessageID || null,
+          errors: result.Messages?.[0]?.Errors || null
         });
       } catch (err) {
         return jsonResponse({
           configuration_detected: true,
+          variables_detected: detected,
           email_api_successful: false,
           email_delivered: false,
           error: err.message
