@@ -79,6 +79,80 @@ async function purgeExpiredReservations(db) {
   }
 }
 
+// Helper: Send Mailjet Admin Order Notification once per order with atomic D1 deduplication and clear failure logging
+async function dispatchAdminOrderEmailOnce(orderPayload, orderDbId, env, sourceLabel) {
+  const orderLabel = orderPayload?.order_number || orderDbId || 'UNKNOWN';
+  let claimedLock = false;
+
+  if (env.DB && orderDbId) {
+    try {
+      const claimRes = await env.DB.prepare(
+        "UPDATE orders SET admin_email_sent = 2 WHERE id = ? AND COALESCE(admin_email_sent, 0) = 0"
+      ).bind(orderDbId).run();
+      if (!claimRes?.meta || claimRes.meta.changes === 0) {
+        console.log(`[Mailjet] Skipping duplicate admin notification (${sourceLabel}) for order #${orderLabel}`);
+        return { success: true, duplicateSkipped: true };
+      }
+      claimedLock = true;
+    } catch (claimErr) {
+      // Fallback if admin_email_sent column is missing in an older schema
+      try {
+        await env.DB.prepare("ALTER TABLE orders ADD COLUMN admin_email_sent INTEGER DEFAULT 0").run();
+        await env.DB.prepare("ALTER TABLE orders ADD COLUMN admin_email_sent_at TEXT").run();
+        const retryClaim = await env.DB.prepare(
+          "UPDATE orders SET admin_email_sent = 2 WHERE id = ? AND COALESCE(admin_email_sent, 0) = 0"
+        ).bind(orderDbId).run();
+        if (!retryClaim?.meta || retryClaim.meta.changes === 0) {
+          return { success: true, duplicateSkipped: true };
+        }
+        claimedLock = true;
+      } catch (alterErr) {
+        console.warn(`[Mailjet] Could not claim admin_email_sent lock (${sourceLabel}) for order #${orderLabel}:`, claimErr.message);
+      }
+    }
+  }
+
+  try {
+    const emailResult = await sendAdminOrderNotification(orderPayload, env);
+    if (emailResult && emailResult.success) {
+      const sentAt = new Date().toISOString();
+      if (env.DB && orderDbId) {
+        try {
+          await env.DB.prepare(
+            "UPDATE orders SET admin_email_sent = 1, admin_email_sent_at = ? WHERE id = ?"
+          ).bind(sentAt, orderDbId).run();
+        } catch (dbErr) {
+          console.error(`[Mailjet] Failed to mark admin_email_sent=1 (${sourceLabel}) for order #${orderLabel}:`, dbErr.message);
+        }
+      }
+      console.log(`[Mailjet] Admin notification delivered to API (${sourceLabel}) for order #${orderLabel}, messageId=${emailResult.messageId}`);
+      return emailResult;
+    }
+
+    // Release in-flight lock so future retries can succeed
+    if (claimedLock && env.DB && orderDbId) {
+      try {
+        await env.DB.prepare("UPDATE orders SET admin_email_sent = 0 WHERE id = ? AND admin_email_sent = 2")
+          .bind(orderDbId).run();
+      } catch (unlockErr) {}
+    }
+    console.error(
+      `[Mailjet Admin Email Failed] (${sourceLabel}) order=#${orderLabel} status=${emailResult?.status || 'N/A'} error=${emailResult?.error || 'Unknown error'}`,
+      emailResult?.details ? JSON.stringify(emailResult.details) : ''
+    );
+    return emailResult || { success: false, error: 'Unknown Mailjet failure' };
+  } catch (emailErr) {
+    if (claimedLock && env.DB && orderDbId) {
+      try {
+        await env.DB.prepare("UPDATE orders SET admin_email_sent = 0 WHERE id = ? AND admin_email_sent = 2")
+          .bind(orderDbId).run();
+      } catch (unlockErr) {}
+    }
+    console.error(`[Mailjet Admin Email Exception] (${sourceLabel}) order=#${orderLabel}:`, emailErr.message);
+    return { success: false, error: emailErr.message };
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -937,22 +1011,15 @@ export default {
             // DUPLICATE EMAIL PROTECTION:
             // 1. Admin packing email retry if not yet sent
             if (!existingOrder.admin_email_sent) {
+              let parsedProducts = [];
               try {
-                const parsedProducts = typeof existingOrder.products === 'string' ? JSON.parse(existingOrder.products) : existingOrder.products;
-                const emailRes = await sendAdminOrderNotification({
-                  ...existingOrder,
-                  products: parsedProducts,
-                  subtotal_amount: subtotalAmount
-                }, env);
-                if (emailRes && emailRes.success) {
-                  try {
-                    await env.DB.prepare("UPDATE orders SET admin_email_sent = 1, admin_email_sent_at = ? WHERE id = ?")
-                      .bind(now, existingOrder.id).run();
-                  } catch (e) {}
-                }
-              } catch (e) {
-                console.warn('[Mailjet] Retry admin notification failed:', e.message);
-              }
+                parsedProducts = typeof existingOrder.products === 'string' ? JSON.parse(existingOrder.products) : (existingOrder.products || []);
+              } catch (e) {}
+              await dispatchAdminOrderEmailOnce({
+                ...existingOrder,
+                products: parsedProducts,
+                subtotal_amount: subtotalAmount
+              }, existingOrder.id, env, 'verify-payment-retry');
             }
 
             // 2. Customer confirmation email retry if not yet sent
@@ -1154,24 +1221,7 @@ export default {
             created_at: now
           };
 
-          try {
-            const emailResult = await sendAdminOrderNotification(orderPayload, env);
-            if (emailResult && emailResult.success) {
-              try {
-                await env.DB.prepare("UPDATE orders SET admin_email_sent = 1, admin_email_sent_at = ? WHERE id = ?")
-                  .bind(now, orderId).run();
-              } catch (dbErr) {
-                try {
-                  await env.DB.prepare("ALTER TABLE orders ADD COLUMN admin_email_sent INTEGER DEFAULT 0").run();
-                  await env.DB.prepare("ALTER TABLE orders ADD COLUMN admin_email_sent_at TEXT").run();
-                  await env.DB.prepare("UPDATE orders SET admin_email_sent = 1, admin_email_sent_at = ? WHERE id = ?")
-                    .bind(now, orderId).run();
-                } catch (alterErr) {}
-              }
-            }
-          } catch (emailErr) {
-            console.error('[Admin Email Error]:', emailErr.message);
-          }
+          await dispatchAdminOrderEmailOnce(orderPayload, orderId, env, 'verify-payment');
 
           // 5. Send Customer Confirmation Email via Mailjet (Independent & Protected)
           if (customer.email && customer.email.includes('@')) {
@@ -1239,6 +1289,16 @@ export default {
             "SELECT * FROM orders WHERE razorpay_order_id = ? AND order_status = 'CONFIRMED'"
           ).bind(razorpay_order_id).first();
           if (existing) {
+            if (!existing.admin_email_sent) {
+              let parsedExistingProducts = [];
+              try {
+                parsedExistingProducts = typeof existing.products === 'string' ? JSON.parse(existing.products) : (existing.products || []);
+              } catch (e) {}
+              await dispatchAdminOrderEmailOnce({
+                ...existing,
+                products: parsedExistingProducts
+              }, existing.id, env, 'check-order-status-retry');
+            }
             return jsonResponse({
               success: true,
               paid: true,
@@ -1378,15 +1438,8 @@ export default {
             created_at: now
           };
 
-          try {
-            const emailResult = await sendAdminOrderNotification(orderPayload, env);
-            if (emailResult && emailResult.success) {
-              await env.DB.prepare("UPDATE orders SET admin_email_sent = 1, admin_email_sent_at = ? WHERE razorpay_order_id = ?")
-                .bind(now, razorpay_order_id).run();
-            }
-          } catch (e) {
-            console.error('[Admin Email Error]:', e);
-          }
+          const targetOrderDbId = existingPending ? existingPending.id : orderId;
+          await dispatchAdminOrderEmailOnce(orderPayload, targetOrderDbId, env, 'check-order-status');
         }
 
         return jsonResponse({
@@ -1451,20 +1504,12 @@ export default {
 
               // 3. Send admin notification email if not yet sent
               if (!existing.admin_email_sent) {
-                try {
-                  const emailRes = await sendAdminOrderNotification({
-                    ...existing,
-                    products: pList,
-                    order_status: 'CONFIRMED',
-                    razorpay_payment_id
-                  }, env);
-                  if (emailRes && emailRes.success) {
-                    await env.DB.prepare("UPDATE orders SET admin_email_sent = 1, admin_email_sent_at = ? WHERE id = ?")
-                      .bind(now, existing.id).run();
-                  }
-                } catch (e) {
-                  console.error('[Webhook Admin Email Error]:', e);
-                }
+                await dispatchAdminOrderEmailOnce({
+                  ...existing,
+                  products: pList,
+                  order_status: 'CONFIRMED',
+                  razorpay_payment_id
+                }, existing.id, env, 'razorpay-webhook');
               }
             }
           }

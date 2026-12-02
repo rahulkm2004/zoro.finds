@@ -47,18 +47,24 @@ function generateAdminOrderEmailHtml(order) {
   const paymentStatus = order.payment_status || order.paymentStatus || (isCod ? 'COD ADVANCE PAID' : 'PAID');
   const orderStatus = order.order_status || order.orderStatus || 'CONFIRMED';
   
-  const subtotal = order.subtotal_amount ?? order.subtotalAmount ?? 0;
   const shippingCharge = order.shipping_charge ?? order.shippingCharge ?? (isCod ? 100 : 0);
-  const totalAmount = order.total_amount ?? order.totalAmount ?? (subtotal + shippingCharge);
+  const rawTotal = order.total_amount ?? order.totalAmount;
+  const subtotal = order.subtotal_amount ?? order.subtotalAmount ?? (rawTotal != null ? Math.max(0, rawTotal - shippingCharge) : 0);
+  const totalAmount = rawTotal ?? (subtotal + shippingCharge);
   const advancePaid = order.advance_amount ?? order.advancePaid ?? (isCod ? 199 : totalAmount);
   const remainingToCollect = order.remaining_amount ?? order.remainingAmount ?? (isCod ? Math.max(0, totalAmount - 199) : 0);
 
   const rawProducts = order.products || order.items || [];
-  const products = Array.isArray(rawProducts) ? rawProducts : (typeof rawProducts === 'string' ? JSON.parse(rawProducts) : []);
+  let products = [];
+  try {
+    products = Array.isArray(rawProducts) ? rawProducts : (typeof rawProducts === 'string' ? JSON.parse(rawProducts) : []);
+  } catch (e) {
+    products = [];
+  }
 
   // Format packing list items
   const packingItemsHtml = products.map((item, idx) => {
-    const pid = item.id || '1-OF-1';
+    const pid = String(item.id || '1-OF-1');
     const pname = item.product_name || item.name || 'Curated Vintage Item';
     const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : 'JACKETS')).toUpperCase();
     const pqty = item.quantity || 1;
@@ -94,7 +100,7 @@ function generateAdminOrderEmailHtml(order) {
 
   // Format order table rows
   const orderTableRows = products.map(item => {
-    const pid = item.id || '1-OF-1';
+    const pid = String(item.id || '1-OF-1');
     const pname = item.product_name || item.name || 'Curated Vintage Item';
     const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : 'JACKETS')).toUpperCase();
     const pqty = item.quantity || 1;
@@ -385,17 +391,23 @@ function generateAdminOrderEmailText(order) {
   const isCod = paymentMethod === 'COD';
   const paymentStatus = order.payment_status || order.paymentStatus || (isCod ? 'COD ADVANCE PAID' : 'PAID');
   
-  const subtotal = order.subtotal_amount ?? order.subtotalAmount ?? 0;
   const shippingCharge = order.shipping_charge ?? order.shippingCharge ?? (isCod ? 100 : 0);
-  const totalAmount = order.total_amount ?? order.totalAmount ?? (subtotal + shippingCharge);
+  const rawTotal = order.total_amount ?? order.totalAmount;
+  const subtotal = order.subtotal_amount ?? order.subtotalAmount ?? (rawTotal != null ? Math.max(0, rawTotal - shippingCharge) : 0);
+  const totalAmount = rawTotal ?? (subtotal + shippingCharge);
   const advancePaid = order.advance_amount ?? order.advancePaid ?? (isCod ? 199 : totalAmount);
   const remainingToCollect = order.remaining_amount ?? order.remainingAmount ?? (isCod ? Math.max(0, totalAmount - 199) : 0);
 
   const rawProducts = order.products || order.items || [];
-  const products = Array.isArray(rawProducts) ? rawProducts : (typeof rawProducts === 'string' ? JSON.parse(rawProducts) : []);
+  let products = [];
+  try {
+    products = Array.isArray(rawProducts) ? rawProducts : (typeof rawProducts === 'string' ? JSON.parse(rawProducts) : []);
+  } catch (e) {
+    products = [];
+  }
 
   const itemsText = products.map((item, i) => {
-    const pid = item.id || '1-OF-1';
+    const pid = String(item.id || '1-OF-1');
     const pname = item.product_name || item.name || 'Vintage Piece';
     const pcat = item.category || 'VINTAGE';
     const pprice = item.numeric_price ? formatINR(item.numeric_price) : (item.price || 'N/A');
@@ -447,19 +459,25 @@ Razorpay Payment ID: ${order.razorpay_payment_id || 'N/A'}
  * @returns {Promise<{success: boolean, messageId?: string, error?: string, skipped?: boolean}>}
  */
 async function sendAdminOrderNotification(order, env = {}) {
-  const apiKey = env.MAILJET_API_KEY || (typeof process !== 'undefined' ? process.env?.MAILJET_API_KEY : '');
-  const apiSecret = env.MAILJET_API_SECRET || (typeof process !== 'undefined' ? process.env?.MAILJET_API_SECRET : '');
-  const senderEmail = env.MAILJET_SENDER_EMAIL || (typeof process !== 'undefined' ? process.env?.MAILJET_SENDER_EMAIL : '');
-  const senderName = env.MAILJET_SENDER_NAME || (typeof process !== 'undefined' ? process.env?.MAILJET_SENDER_NAME : '') || 'ZORO.FINDS';
-  const adminEmail = env.ADMIN_ORDER_EMAIL || (typeof process !== 'undefined' ? process.env?.ADMIN_ORDER_EMAIL : '');
+  const apiKey = (env.MAILJET_API_KEY || (typeof process !== 'undefined' ? process.env?.MAILJET_API_KEY : '') || '').trim();
+  const apiSecret = (env.MAILJET_API_SECRET || (typeof process !== 'undefined' ? process.env?.MAILJET_API_SECRET : '') || '').trim();
+  const senderEmail = (env.MAILJET_SENDER_EMAIL || (typeof process !== 'undefined' ? process.env?.MAILJET_SENDER_EMAIL : '') || '').trim();
+  const senderName = (env.MAILJET_SENDER_NAME || (typeof process !== 'undefined' ? process.env?.MAILJET_SENDER_NAME : '') || 'ZORO.FINDS').trim();
+  const adminEmail = (env.ADMIN_ORDER_EMAIL || (typeof process !== 'undefined' ? process.env?.ADMIN_ORDER_EMAIL : '') || '').trim();
 
   // Guard: If Mailjet credentials are not configured, log and gracefully skip without failing order
   if (!apiKey || !apiSecret || !senderEmail || !adminEmail) {
-    console.warn('[Mailjet] Email notification skipped: Missing one or more required Mailjet environment variables (MAILJET_API_KEY, MAILJET_API_SECRET, MAILJET_SENDER_EMAIL, ADMIN_ORDER_EMAIL).');
+    const missing = [
+      !apiKey && 'MAILJET_API_KEY',
+      !apiSecret && 'MAILJET_API_SECRET',
+      !senderEmail && 'MAILJET_SENDER_EMAIL',
+      !adminEmail && 'ADMIN_ORDER_EMAIL'
+    ].filter(Boolean);
+    console.warn(`[Mailjet] Admin notification skipped: Missing required environment variables: ${missing.join(', ')}`);
     return {
       success: false,
       skipped: true,
-      error: 'Mailjet environment variables not configured'
+      error: `Mailjet environment variables not configured (${missing.join(', ')})`
     };
   }
 
@@ -476,18 +494,19 @@ async function sendAdminOrderNotification(order, env = {}) {
     Messages: [
       {
         From: {
-          Email: senderEmail.trim(),
-          Name: senderName.trim()
+          Email: senderEmail,
+          Name: senderName
         },
         To: [
           {
-            Email: adminEmail.trim(),
+            Email: adminEmail,
             Name: 'ZORO.FINDS Admin'
           }
         ],
         Subject: subject,
         HTMLPart: htmlContent,
-        TextPart: textContent
+        TextPart: textContent,
+        CustomID: `admin-order-${order.id || orderNumber}`
       }
     ]
   };
@@ -502,33 +521,53 @@ async function sendAdminOrderNotification(order, env = {}) {
       body: JSON.stringify(payload)
     });
 
-    const result = await response.json();
+    let result = {};
+    if (typeof response.text === 'function') {
+      const rawText = await response.text();
+      try {
+        result = rawText ? JSON.parse(rawText) : {};
+      } catch (parseErr) {
+        console.error(`[Mailjet] Admin send returned non-JSON response (HTTP ${response.status}) for order #${orderNumber}:`, rawText.slice(0, 300));
+        return {
+          success: false,
+          status: response.status,
+          error: `Mailjet non-JSON response (HTTP ${response.status})`
+        };
+      }
+    } else if (typeof response.json === 'function') {
+      result = await response.json();
+    }
 
     if (!response.ok) {
-      console.error('[Mailjet] Send failed with status:', response.status, result);
+      console.error(`[Mailjet] Admin send failed (HTTP ${response.status}) for order #${orderNumber}:`, JSON.stringify(result));
       return {
         success: false,
         status: response.status,
-        error: result.ErrorMessage || result.message || 'Mailjet API error'
+        error: result.ErrorMessage || result.message || `Mailjet API error (HTTP ${response.status})`,
+        details: result
       };
     }
 
     const messageResult = result.Messages?.[0];
     if (messageResult?.Status === 'success') {
-      console.log(`[Mailjet] Admin notification email successfully sent for order #${orderNumber}`);
+      const messageId = messageResult.To?.[0]?.MessageID || 'SENT';
+      console.log(`[Mailjet] Admin notification email accepted for order #${orderNumber} (MessageID: ${messageId})`);
       return {
         success: true,
-        messageId: messageResult.To?.[0]?.MessageID || 'SENT'
+        messageId
       };
     } else {
-      console.warn('[Mailjet] Message status not successful:', messageResult);
+      const mjError = messageResult?.Errors?.[0]?.ErrorMessage || 'Message sending issue';
+      console.error(`[Mailjet] Admin message status not successful for order #${orderNumber}:`, JSON.stringify(messageResult || result));
       return {
         success: false,
-        error: messageResult?.Errors?.[0]?.ErrorMessage || 'Message sending issue'
+        status: response.status,
+        error: mjError,
+        details: messageResult || result
       };
     }
   } catch (err) {
-    console.error('[Mailjet] Exception while sending email:', err.message);
+    console.error(`[Mailjet] Exception while sending admin email for order #${orderNumber}:`, err.message);
     return {
       success: false,
       error: err.message
