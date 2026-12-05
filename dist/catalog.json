@@ -3,7 +3,7 @@
     "name": "Vintage DeLONG USA BHS Red Devils Burlington Half-Zip Windbreaker — Crimson Red & Royal Blue",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-098": {
     "name": "Vintage Four Seasons Akzo Sikkens Motorsport Zip Windbreaker — Cream Ivory",
@@ -45,7 +45,7 @@
     "name": "Vintage Nike FC Barcelona Embroidered Crest Track Jacket — Cobalt Blue, Navy & Orange",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "sold"
+    "status": "available""status": "sold"
   },
   "ZF-105": {
     "name": "Vintage Nike Hooded Colorblock Lightweight Windbreaker — Midnight Navy & Crimson Red",
@@ -339,7 +339,7 @@
     "name": "Nike Windrunner Hooded Big Swoosh Track Jacket — Black, White & Espresso",
     "price": "₹1,099",
     "numericPrice": 1099,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-068": {
     "name": "Columbia PFG Lightweight Hooded Packable Windbreaker Jacket — Mist Grey & Royal Blue",
