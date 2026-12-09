@@ -1,4 +1,70 @@
 {
+  "ZF-108": {
+    "name": "Li-Ning Beijing Sports Colorblock Track Windbreaker — Midnight Navy, White & Tangerine",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-109": {
+    "name": "Vintage Dunbrooke Pla-Jac USA Minnesota State Lottery Windbreaker — Teal & Optic White",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-110": {
+    "name": "Vintage Jeep USA Forest Patrol Corduroy-Sleeve Canvas Jacket — Sand Khaki & Espresso",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "sold"
+  },
+  "ZF-111": {
+    "name": "Vintage WEIHAI Tartan Plaid Rib-Trim Harrington Windbreaker — Sage Grey & Slate",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-112": {
+    "name": "Vintage Charles River Apparel Boston University Tartan-Lined Harrington — Jet Black",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-113": {
+    "name": "U.S. Polo Assn. Since 1890 Minimalist Full-Zip Track Windbreaker — Jet Black",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "sold"
+  },
+  "ZF-114": {
+    "name": "Vintage Team USA Olympic Brand Mesh-Panel Windbreaker — Ivory White, Navy & Gold",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-115": {
+    "name": "CAMEL Outdoor Specialist CAMEL-TEX Weatherproof Hooded Shell Jacket — Charcoal & Black",
+    "price": "₹1,099",
+    "numericPrice": 1099,
+    "status": "available"
+  },
+  "ZF-116": {
+    "name": "Spyder Core Technical Quarter-Zip Alpine Jacket — Optic White, Charcoal & Crimson",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-117": {
+    "name": "Nike Sportswear Club Corduroy Full-Zip Harrington Jacket — Washed Charcoal Black",
+    "price": "₹1,099",
+    "numericPrice": 1099,
+    "status": "available"
+  },
+  "ZF-118": {
+    "name": "Vintage Jamie Sadock Butterfly Swirl Cropped Windbreaker — Ivory White, Periwinkle & Mint",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
   "ZF-097": {
     "name": "Vintage DeLONG USA BHS Red Devils Burlington Half-Zip Windbreaker — Crimson Red & Royal Blue",
     "price": "₹1,199",
@@ -9,7 +75,7 @@
     "name": "Vintage Four Seasons Akzo Sikkens Motorsport Zip Windbreaker — Cream Ivory",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-099": {
     "name": "Vintage Wilson Colorblock Chevron Nylon Windbreaker — Jet Black, Gold Yellow & White",
@@ -21,7 +87,7 @@
     "name": "Vintage CHEETAH Drop-Shoulder Two-Tone Hooded Windbreaker — Midnight Navy & Heather Grey",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "available""status": "sold"
+    "status": "sold"
   },
   "ZF-101": {
     "name": "Vintage Starter Arch-Logo V-Neck Pullover Windbreaker — Emerald Pine Green",
@@ -57,7 +123,7 @@
     "name": "Vintage Polo by Ralph Lauren Tartan-Collar Cotton Windbreaker — Classic Navy",
     "price": "₹999",
     "numericPrice": 999,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-107": {
     "name": "Vintage Norman Todd NASCAR Interstate Batteries Racing Windbreaker — Jet Black",
