@@ -45,13 +45,13 @@
     "name": "Gentle Fawn Layered Hooded Boxy Crop Jacket — Olive Taupe & Oatmeal",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-127": {
     "name": "Puma x Scuderia Ferrari Official Licensed Hooded Windbreaker — Jet Black & Rosso Red",
     "price": "₹1,599",
     "numericPrice": 1599,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-128": {
     "name": "Scuderia Ferrari Official Fleece-Lined Motorsport Shell Jacket — Corsa Rosso Red",
@@ -111,7 +111,7 @@
     "name": "CAMEL Outdoor Specialist CAMEL-TEX Weatherproof Hooded Shell Jacket — Charcoal & Black",
     "price": "₹1,099",
     "numericPrice": 1099,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-116": {
     "name": "Spyder Core Technical Quarter-Zip Alpine Jacket — Optic White, Charcoal & Crimson",
@@ -1083,7 +1083,7 @@
     "name": "Vintage Kappa 1967 Motorsport Track Jacket — White & Black",
     "price": "₹1,099",
     "numericPrice": 1099,
-    "status": "available"
+    "status": "sold"
   },
   "ZF-055": {
     "name": "Vintage Lacoste Sport Pinstripe Tennis Track Jacket — Crisp White & Navy",
