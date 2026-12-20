@@ -4076,6 +4076,10 @@ body.is-landing-hero .editorial-landing.cinematic-theme {
   max-width: 100%;
 }
 
+body.is-landing-hero footer {
+  display: none;
+}
+
 body.is-landing-hero .site-header {
   position: fixed;
   top: var(--ann-bar-h, 29px);
@@ -8337,14 +8341,14 @@ function goToCollection(categoryName) {
 
 function scrollToContact() {
   const doScroll = () => {
-    const el = document.getElementById("contactSection") || document.getElementById("contactSectionInfo");
+    const el = document.getElementById("contactSectionInfo") || document.getElementById("contactSection");
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
-  if (typeof currentTab !== 'undefined' && currentTab !== "HOME") {
-    goToHome();
+  if (typeof currentTab !== 'undefined' && currentTab !== "INFO") {
+    renderTab("INFO");
     setTimeout(doScroll, 120);
   } else {
     doScroll();
@@ -8649,279 +8653,12 @@ function renderLandingPage() {
                 </div>
             </section>
 
-            <!-- SCROLL MARQUEE SECTION -->
-            <section class="marquee-section">
-                <div class="marquee-track" id="marqueeTrack">
-                    <!-- SET 1 (Initial Viewport) -->
-                    <div class="marquee-set">
-                        <img src="images/zoro scroll1/scroll1-1.webp" alt="Gallery" class="marquee-img" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-2.webp" alt="Gallery" class="marquee-img" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-3.webp" alt="Gallery" class="marquee-img" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-4.webp" alt="Gallery" class="marquee-img" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-5.webp" alt="Gallery" class="marquee-img" decoding="async">
-                    </div>
-                    <!-- SET 2 (Loop Continuation) -->
-                    <div class="marquee-set">
-                        <img src="images/zoro scroll1/scroll1-1.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-2.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-3.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-4.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-5.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                    </div>
-                    <!-- SET 3 (Loop Continuation) -->
-                    <div class="marquee-set">
-                        <img src="images/zoro scroll1/scroll1-1.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-2.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-3.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-4.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                        <img src="images/zoro scroll1/scroll1-5.webp" alt="Gallery" class="marquee-img" loading="lazy" decoding="async">
-                    </div>
-                </div>
-            </section>
-
-            <!-- WHITE INFORMATION SECTION -->
-            <section class="white-info-section">
-                <h2 class="drop-heading">THE DROP</h2>
-                <div class="info-list">
-                    <div class="info-row" onclick="goToCollection('HOODIES')">
-                        <span class="info-num">01</span>
-                        <span class="info-title">HOODIES</span>
-                        <span class="info-arrow">→</span>
-                    </div>
-                    <div class="info-row" onclick="goToCollection('JACKETS')">
-                        <span class="info-num">02</span>
-                        <span class="info-title">JACKETS</span>
-                        <span class="info-arrow">→</span>
-                    </div>
-                    <div class="info-row" onclick="scrollToContact()" role="button" tabindex="0" aria-label="Contact & Queries" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();scrollToContact();}">
-                        <span class="info-num">03</span>
-                        <span class="info-title">CONTACT & QUERIES</span>
-                        <span class="info-arrow">→</span>
-                    </div>
-                    <div class="info-row" style="cursor: default;">
-                        <span class="info-num">04</span>
-                        <span class="info-title">PAN-INDIA SHIPPING + COD AVAILABLE</span>
-                        <span class="info-arrow"></span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ZORO UNSEEN SECTION -->
-            <section class="unseen-section" id="unseenSection">
-                <div class="unseen-container">
-                    <div class="unseen-header">
-                        <div class="unseen-badge mono">BEHIND THE SCENES</div>
-                        <h2 class="unseen-title">ZORO UNSEEN</h2>
-                        <p class="unseen-subtitle">WE DO MORE THAN JUST SELL.</p>
-                        
-                        <div class="unseen-desktop-nav">
-                            <div class="unseen-counter mono">
-                                <span id="unseenActiveIndex">01</span> <span class="unseen-divider">/</span> <span class="unseen-total">04</span>
-                            </div>
-                            <div class="unseen-nav-buttons">
-                                <button type="button" class="unseen-nav-btn" id="unseenPrevBtn" onclick="navigateUnseen(-1)" aria-label="Previous Video">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                </button>
-                                <button type="button" class="unseen-nav-btn" id="unseenNextBtn" onclick="navigateUnseen(1)" aria-label="Next Video">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                                </button>
-                            </div>
-                            <div class="unseen-pills" id="unseenPills">
-                                <button type="button" class="unseen-pill active" onclick="jumpToUnseen(0)" aria-label="Go to video 1"></button>
-                                <button type="button" class="unseen-pill" onclick="jumpToUnseen(1)" aria-label="Go to video 2"></button>
-                                <button type="button" class="unseen-pill" onclick="jumpToUnseen(2)" aria-label="Go to video 3"></button>
-                                <button type="button" class="unseen-pill" onclick="jumpToUnseen(3)" aria-label="Go to video 4"></button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="unseen-stage-wrapper">
-                        <!-- Sound Control Button (Glass Pill floating top-right) -->
-                        <button type="button" class="unseen-sound-toggle" id="unseenSoundToggle" onclick="toggleUnseenAudio(event)" aria-label="Toggle Sound">
-                            <span class="unseen-sound-icon" id="unseenSoundIcon">🔇</span>
-                            <span class="unseen-sound-label mono" id="unseenSoundLabel">TAP FOR SOUND</span>
-                        </button>
-
-                        <div class="unseen-feed" id="unseenFeed">
-                            <!-- VIDEO 1 -->
-                            <div class="unseen-card active" data-index="0">
-                                <div class="unseen-video-box">
-                                    <video class="unseen-video" playsinline webkit-playsinline loop preload="none" poster="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.07 PM-poster.jpg" muted>
-                                        <source src="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.07 PM.mp4" type="video/mp4">
-                                        <source src="images/zoro%20unseen/WhatsApp%20Video%202026-09-25%20at%201.07.07%20PM.mp4" type="video/mp4">
-                                        <source src="zoro unseen/WhatsApp Video 2026-09-25 at 1.07.07 PM.mp4" type="video/mp4">
-                                    </video>
-                                    <div class="unseen-card-overlay">
-                                        <div class="unseen-card-tag mono">01 &bull; UNSEEN ARCHIVE</div>
-                                        <div class="unseen-video-progress"><div class="unseen-video-progress-bar"></div></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- VIDEO 2 -->
-                            <div class="unseen-card" data-index="1">
-                                <div class="unseen-video-box">
-                                    <video class="unseen-video" playsinline webkit-playsinline loop preload="none" poster="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.10 PM-poster.jpg" muted>
-                                        <source src="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.10 PM.mp4" type="video/mp4">
-                                        <source src="images/zoro%20unseen/WhatsApp%20Video%202026-09-25%20at%201.07.10%20PM.mp4" type="video/mp4">
-                                        <source src="zoro unseen/WhatsApp Video 2026-09-25 at 1.07.10 PM.mp4" type="video/mp4">
-                                    </video>
-                                    <div class="unseen-card-overlay">
-                                        <div class="unseen-card-tag mono">02 &bull; CULTURE & PIECES</div>
-                                        <div class="unseen-video-progress"><div class="unseen-video-progress-bar"></div></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- VIDEO 3 -->
-                            <div class="unseen-card" data-index="2">
-                                <div class="unseen-video-box">
-                                    <video class="unseen-video" playsinline webkit-playsinline loop preload="none" poster="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.12 PM-poster.jpg" muted>
-                                        <source src="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.12 PM.mp4" type="video/mp4">
-                                        <source src="images/zoro%20unseen/WhatsApp%20Video%202026-09-25%20at%201.07.12%20PM.mp4" type="video/mp4">
-                                        <source src="zoro unseen/WhatsApp Video 2026-09-25 at 1.07.12 PM.mp4" type="video/mp4">
-                                    </video>
-                                    <div class="unseen-card-overlay">
-                                        <div class="unseen-card-tag mono">03 &bull; THE STREETS</div>
-                                        <div class="unseen-video-progress"><div class="unseen-video-progress-bar"></div></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- VIDEO 4 -->
-                            <div class="unseen-card" data-index="3">
-                                <div class="unseen-video-box">
-                                    <video class="unseen-video" playsinline webkit-playsinline loop preload="none" poster="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.17 PM-poster.jpg" muted>
-                                        <source src="images/zoro unseen/WhatsApp Video 2026-09-25 at 1.07.17 PM.mp4" type="video/mp4">
-                                        <source src="images/zoro%20unseen/WhatsApp%20Video%202026-09-25%20at%201.07.17%20PM.mp4" type="video/mp4">
-                                        <source src="zoro unseen/WhatsApp Video 2026-09-25 at 1.07.17 PM.mp4" type="video/mp4">
-                                    </video>
-                                    <div class="unseen-card-overlay">
-                                        <div class="unseen-card-tag mono">04 &bull; RAW & BTS</div>
-                                        <div class="unseen-video-progress"><div class="unseen-video-progress-bar"></div></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Mobile swipe hint / controls -->
-                        <div class="unseen-mobile-footer">
-                            <span class="unseen-swipe-hint mono">SWIPE UP / DOWN &bull; TAP FOR SOUND</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- REVIEWS SECTION -->
-            <section class="reviews-section" id="reviewsSection">
-                <div class="reviews-inner">
-                    <div class="reviews-header">
-                        <h2 class="reviews-title" style="margin: 0;">YOU FOUND IT. THEY WORE IT.</h2>
-                    </div>
-                    <div class="reviews-grid">
-                        <div class="review-card" onclick="openReviewModal('images/review-1.jpg')"><div class="review-img-wrap"><img src="images/review-1.jpg" loading="lazy"></div></div>
-                        <div class="review-card" onclick="openReviewModal('images/review-2.jpg')"><div class="review-img-wrap"><img src="images/review-2.jpg" loading="lazy"></div></div>
-                        <div class="review-card" onclick="openReviewModal('images/review-3.jpg')"><div class="review-img-wrap"><img src="images/review-3.jpg" loading="lazy"></div></div>
-                        <div class="review-card" onclick="openReviewModal('images/review-4.jpg')"><div class="review-img-wrap"><img src="images/review-4.jpg" loading="lazy"></div></div>
-                        <div class="review-card" onclick="openReviewModal('images/review-5.jpg')"><div class="review-img-wrap"><img src="images/review-5.jpg" loading="lazy"></div></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SIZING & INFO -->
-            <section class="white-info-section" style="padding-bottom: 20vh;">
-                <h2 class="drop-heading" style="font-size: clamp(2rem, 5vw, 5rem);">SIZING & INFO</h2>
-                <div class="info-list">
-                    <div class="info-row">
-                        <span class="info-num">01</span>
-                        <div class="info-content-flex" style="flex-grow: 1;">
-                            <span class="info-title" style="font-size: 1.5rem; display: block; margin-bottom: 1.25rem;">HOW TO ORDER</span>
-                            <div class="order-steps-grid" style="display: flex; flex-direction: column; gap: 1.25rem;">
-                                <div class="order-step-item">
-                                    <div style="font-weight: 800; font-size: 1.05rem; letter-spacing: 0.05em; margin-bottom: 0.25rem;">PICK YOUR PIECE</div>
-                                    <div style="font-size: 0.95rem; opacity: 0.7; line-height: 1.4;">Choose the hoodie or jacket you want.</div>
-                                </div>
-                                <div class="order-step-item">
-                                    <div style="font-weight: 800; font-size: 1.05rem; letter-spacing: 0.05em; margin-bottom: 0.25rem;">CHECK THE SIZE</div>
-                                    <div style="font-size: 0.95rem; opacity: 0.7; line-height: 1.4;">See the exact measurements on the product page.</div>
-                                </div>
-                                <div class="order-step-item">
-                                    <div style="font-weight: 800; font-size: 1.05rem; letter-spacing: 0.05em; margin-bottom: 0.25rem;">ORDER</div>
-                                    <div style="font-size: 0.95rem; opacity: 0.7; line-height: 1.4;">Add to Cart or Buy Now.</div>
-                                </div>
-                                <div class="order-step-item">
-                                    <div style="font-weight: 800; font-size: 1.05rem; letter-spacing: 0.05em; margin-bottom: 0.25rem;">CHECKOUT</div>
-                                    <div style="font-size: 0.95rem; opacity: 0.7; line-height: 1.4;">Enter your address and choose Prepaid or COD.</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="info-row">
-                        <span class="info-num">02</span>
-                        <div class="info-content-flex" style="flex-grow: 1;">
-                            <span class="info-title" style="font-size: 1.5rem; display: block; margin-bottom: 1rem;">PAYMENT</span>
-                            <div style="font-size: 1rem; opacity: 0.7;">${CONFIG.prepaidAvailable && CONFIG.codAvailable ? "PREPAID + COD AVAILABLE" : CONFIG.prepaidAvailable ? "PREPAID AVAILABLE" : CONFIG.codAvailable ? "COD AVAILABLE" : "CONTACT US"}</div>
-                        </div>
-                    </div>
-                    <div class="info-row" id="contactSection" style="scroll-margin-top: 80px; cursor: default;">
-                        <span class="info-num">03</span>
-                        <div class="info-content-flex" style="flex-grow: 1;">
-                            <span class="info-title" style="font-size: 1.5rem; display: block; margin-bottom: 1rem;">CONTACT & QUERIES</span>
-                            <p style="font-size: 0.95rem; opacity: 0.7; line-height: 1.5; margin-bottom: 16px;">
-                                For any questions regarding products, sizing, orders, shipping, or anything else, feel free to reach out to us.
-                            </p>
-                            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px; max-width: 560px;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 16px; background: var(--offwhite); border: 1px solid var(--line); border-radius: 2px;">
-                                    <div>
-                                        <span class="mono" style="font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--stone-dark); display: block; margin-bottom: 2px;">INSTAGRAM</span>
-                                        <span style="font-size: 0.88rem; font-weight: 600; color: var(--black);">@zoro.finds</span>
-                                    </div>
-                                    <a href="https://instagram.com/zoro.finds" target="_blank" rel="noopener" class="mono" style="font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--black); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 14px; border: 1px solid var(--line); background: var(--white); border-radius: 2px; transition: all 0.15s ease;">OPEN INSTAGRAM ↗</a>
-                                </div>
-                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 16px; background: var(--offwhite); border: 1px solid var(--line); border-radius: 2px;">
-                                    <div>
-                                        <span class="mono" style="font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--stone-dark); display: block; margin-bottom: 2px;">WHATSAPP</span>
-                                        <span class="mono" style="font-size: 0.88rem; font-weight: 600; color: var(--black);">+91 6362911551</span>
-                                    </div>
-                                    <a href="https://wa.me/916362911551?text=Hi%20ZORO.FINDS%2C%20I%20have%20a%20query%20regarding%20an%20item%2Forder.%20Please%20help%20me." target="_blank" rel="noopener" class="mono" style="font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--black); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 14px; border: 1px solid var(--line); background: var(--white); border-radius: 2px; transition: all 0.15s ease;">CHAT ON WHATSAPP ↗</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
         </div>
     `;
 
     setTimeout(() => {
-        const marquee = document.getElementById('marqueeTrack');
-        let setWidth = 0;
-        const updateMarqueeMetrics = () => {
-            if (marquee) {
-                setWidth = marquee.scrollWidth / 3;
-            }
-        };
-        updateMarqueeMetrics();
-        window.addEventListener('resize', updateMarqueeMetrics, { passive: true });
-        
-        let marqueeRafId = null;
-        window.addEventListener('scroll', () => {
-            if (marqueeRafId) return;
-            marqueeRafId = requestAnimationFrame(() => {
-                marqueeRafId = null;
-                if (marquee && setWidth > 0) {
-                    const offset = (window.scrollY * 0.15) % setWidth;
-                    marquee.style.transform = `translate3d(-${offset}px, 0, 0)`;
-                }
-            });
-        }, { passive: true });
-        
-        window.dispatchEvent(new Event('scroll'));
-        updateCartBadges(); // To update the top nav badge
-        initZoroUnseen();
+        updateCartBadges();
     }, 100);
-
-    requestAnimationFrame(initHeroCharacter);
 }
 
 /* =========================================================================
