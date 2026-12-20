@@ -1276,6 +1276,44 @@ body {
   text-transform: uppercase;
 }
 
+.collection-empty-editorial {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 560px;
+  margin: clamp(32px, 8vh, 80px) auto;
+  padding: clamp(40px, 6vw, 64px) 24px;
+  text-align: center;
+  background: var(--offwhite);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
+.collection-empty-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--stone-dark);
+  margin-bottom: 14px;
+}
+
+.collection-empty-heading {
+  font-family: 'Big Shoulders Display', sans-serif;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 0.96;
+  color: var(--black);
+  margin-bottom: 12px;
+}
+
+.collection-empty-sub {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stone-dark);
+}
+
 /* ---------- PRODUCT MODAL / QUICK VIEW ---------- */
 .modal-backdrop {
   position: fixed;
@@ -4256,10 +4294,11 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
 }
 
 .hero-cover-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
+  max-width: 400px;
   margin-top: 4px;
 }
 
@@ -4269,7 +4308,9 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 14px 22px;
+  width: 100%;
+  min-width: 0;
+  padding: 14px 16px;
   border-radius: 3px;
   cursor: pointer;
   display: inline-flex;
@@ -4548,20 +4589,32 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
           </button>
         </li>
         <li>
+          <button type="button" class="sidebar-nav-btn featured" id="sidebarPremiumBtn" onclick="closeSidebar(); goToCollection('PREMIUM')">
+            <span>03 PREMIUM</span>
+            <span class="sidebar-nav-badge" id="sidebarPremiumBadge">COMING SOON</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="sidebar-nav-btn featured" id="sidebarPantsBtn" onclick="closeSidebar(); goToCollection('PANTS')">
+            <span>04 PANTS</span>
+            <span class="sidebar-nav-badge" id="sidebarPantsBadge">COMING SOON</span>
+          </button>
+        </li>
+        <li>
           <button type="button" class="sidebar-nav-btn" onclick="closeSidebar(); goToReviews()">
-            <span>03 REVIEWS & IRL</span>
+            <span>05 REVIEWS & IRL</span>
             <span class="sidebar-nav-badge">COMMUNITY</span>
           </button>
         </li>
         <li>
           <button type="button" class="sidebar-nav-btn" onclick="closeSidebar(); renderTab('INFO')">
-            <span>04 SIZING & INFO</span>
+            <span>06 SIZING & INFO</span>
             <span class="sidebar-nav-badge">GUIDE</span>
           </button>
         </li>
         <li>
           <button type="button" class="sidebar-nav-btn" onclick="closeSidebar(); openCartDrawer()">
-            <span>05 SHOPPING BAG</span>
+            <span>07 SHOPPING BAG</span>
             <span class="sidebar-nav-badge" id="sidebarCartBadge">0 ITEMS</span>
           </button>
         </li>
@@ -4637,6 +4690,9 @@ const CONFIG = {
     { rating: "7/10", label: "Noticeable wear, full character" }
   ]
 };
+
+let PREMIUM = [];
+let PANTS = [];
 
 let PRODUCTS = [
   { id: "ZF-119", name: "ANTA A-Race Motorsport Colorblock Track Jacket — Bright Orange, Charcoal & White", price: "₹1,199", originalPrice: "₹2,199", numericPrice: 1199,
@@ -7869,7 +7925,7 @@ function findProductById(id) {
     const normalizedP = p.id.replace(/^ZF-0?/, 'ZF-');
     const normalizedSearch = cleanId.replace(/^ZF-0?/, 'ZF-');
     return normalizedP === normalizedSearch;
-  }) || null;
+  }) || PREMIUM.find(p => p.id === cleanId) || PANTS.find(p => p.id === cleanId) || null;
 
   if (found && !isProductReleased(found)) {
     return null;
@@ -7893,11 +7949,27 @@ function getTabBaseItems(tab) {
       ...unarchived.filter(p => isSold(p))
     ];
   }
+  if (tab === "PREMIUM") {
+    const unarchived = PREMIUM.filter(p => !p.isArchive && p.status !== "archived" && p.status !== "ARCHIVED" && isProductReleased(p));
+    return [
+      ...unarchived.filter(p => !isSold(p)),
+      ...unarchived.filter(p => isSold(p))
+    ];
+  }
+  if (tab === "PANTS") {
+    const unarchived = PANTS.filter(p => !p.isArchive && p.status !== "archived" && p.status !== "ARCHIVED" && isProductReleased(p));
+    return [
+      ...unarchived.filter(p => !isSold(p)),
+      ...unarchived.filter(p => isSold(p))
+    ];
+  }
   if (tab === "ARCHIVE") {
     // Archive only contains items explicitly marked as archived
     const archH = HOODIES.filter(p => p.isArchive || p.status === "archived" || p.status === "ARCHIVED");
     const archJ = PRODUCTS.filter(p => p.isArchive || p.status === "archived" || p.status === "ARCHIVED");
-    return [...archH, ...archJ];
+    const archP = PREMIUM.filter(p => p.isArchive || p.status === "archived" || p.status === "ARCHIVED");
+    const archPt = PANTS.filter(p => p.isArchive || p.status === "archived" || p.status === "ARCHIVED");
+    return [...archH, ...archJ, ...archP, ...archPt];
   }
   return [];
 }
@@ -8334,6 +8406,14 @@ function goToCollection(categoryName) {
     if (window.location.hash !== "#jackets") {
       try { history.pushState(null, null, "#jackets"); } catch (e) { window.location.hash = "jackets"; }
     }
+  } else if (categoryName === "PREMIUM") {
+    if (window.location.hash !== "#premium") {
+      try { history.pushState(null, null, "#premium"); } catch (e) { window.location.hash = "premium"; }
+    }
+  } else if (categoryName === "PANTS") {
+    if (window.location.hash !== "#pants") {
+      try { history.pushState(null, null, "#pants"); } catch (e) { window.location.hash = "pants"; }
+    }
   }
   renderTab(categoryName);
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -8611,6 +8691,8 @@ function renderLandingPage() {
     syncHeroChromeMetrics();
     const activeHoodies = HOODIES.filter(h => isProductReleased(h) && h.status !== "sold" && h.status !== "SOLD_OUT").length;
     const activeJackets = PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length;
+    const activePremium = PREMIUM.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
+    const activePants = PANTS.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
 
     mainEl.innerHTML = `
         <div class="editorial-landing cinematic-theme">
@@ -8641,6 +8723,8 @@ function renderLandingPage() {
                         <div class="hero-cover-actions">
                             <button type="button" class="hero-cover-btn hero-cover-btn-primary" onclick="goToCollection('HOODIES')">SHOP HOODIES <span class="count">(${activeHoodies})</span></button>
                             <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('JACKETS')">SHOP JACKETS <span class="count">(${activeJackets})</span></button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('PREMIUM')">SHOP PREMIUM${activePremium > 0 ? ` <span class="count">(${activePremium})</span>` : ''}</button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('PANTS')">SHOP PANTS${activePants > 0 ? ` <span class="count">(${activePants})</span>` : ''}</button>
                         </div>
                         <div class="hero-editorial-meta" aria-hidden="true">
                             <span>1 OF 1 PIECES</span>
@@ -8948,7 +9032,7 @@ function renderActiveCollection() {
 
   const isSold = (p) => p.status === "sold" || p.status === "SOLD_OUT" || p.status === "sold_out";
 
-  if (currentTab === "JACKETS" || currentTab === "HOODIES") {
+  if (currentTab === "JACKETS" || currentTab === "HOODIES" || currentTab === "PREMIUM" || currentTab === "PANTS") {
     if (currentSort === "low-high") {
       const avail = displayItems.filter(p => !isSold(p)).sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
       const sold = displayItems.filter(p => isSold(p)).sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
@@ -8984,6 +9068,8 @@ function renderActiveCollection() {
 function renderCatalogueView(items) {
   const collectionTitle = currentTab === "HOODIES" ? "HOODIES ARCHIVE"
     : currentTab === "JACKETS" ? "JACKETS ARCHIVE"
+    : currentTab === "PREMIUM" ? "SHOP PREMIUM"
+    : currentTab === "PANTS" ? "SHOP PANTS"
     : "PERMANENT ARCHIVE (CLAIMED PIECES)";
 
   const breadcrumb = `
@@ -9016,7 +9102,8 @@ function renderCatalogueView(items) {
   `;
 
   const dropBanner = (currentTab === "HOODIES") ? renderRareHoodiesBannerHTML() : (currentTab === "JACKETS") ? renderWinterJacketsDropBannerHTML() : "";
-  mainEl.innerHTML = breadcrumb + dropBanner + toolbar + `<div class="grid" id="grid"></div>`;
+  const isCollectionEmpty = items.length === 0 && currentSize === "ALL";
+  mainEl.innerHTML = breadcrumb + dropBanner + (isCollectionEmpty ? "" : toolbar) + `<div class="grid" id="grid"></div>`;
   if (currentTab === "HOODIES") {
     initRareHoodiesCountdown();
   } else if (currentTab === "JACKETS") {
@@ -9025,7 +9112,17 @@ function renderCatalogueView(items) {
   const gridEl = document.getElementById("grid");
 
   if (items.length === 0) {
-    gridEl.innerHTML = `<div class="empty-state">No pieces found for size ${escapeHtml(currentSize)}</div>`;
+    if (isCollectionEmpty) {
+      gridEl.innerHTML = `
+        <div class="collection-empty-editorial">
+          <div class="collection-empty-kicker mono">${collectionTitle}</div>
+          <div class="collection-empty-heading">NEW PIECES COMING SOON.</div>
+          <p class="collection-empty-sub mono">CURATED ONE-OF-ONE PIECES WILL BE ADDED HERE SOON</p>
+        </div>
+      `;
+    } else {
+      gridEl.innerHTML = `<div class="empty-state">No pieces found for size ${escapeHtml(currentSize)}</div>`;
+    }
     return;
   }
 
@@ -10245,6 +10342,10 @@ function handleInitialRoute() {
     goToCollection('HOODIES');
   } else if (hash === 'jackets' || hash === 'jacket') {
     goToCollection('JACKETS');
+  } else if (hash === 'premium') {
+    goToCollection('PREMIUM');
+  } else if (hash === 'pants' || hash === 'pant') {
+    goToCollection('PANTS');
   } else if (hash === 'archive') {
     renderTab('ARCHIVE');
   } else if (hash === 'info' || hash === 'guide' || hash === 'sizing') {
@@ -10262,6 +10363,10 @@ window.addEventListener("hashchange", () => {
     if (currentTab !== 'HOODIES') goToCollection('HOODIES');
   } else if (hash === 'jackets' || hash === 'jacket') {
     if (currentTab !== 'JACKETS') goToCollection('JACKETS');
+  } else if (hash === 'premium') {
+    if (currentTab !== 'PREMIUM') goToCollection('PREMIUM');
+  } else if (hash === 'pants' || hash === 'pant') {
+    if (currentTab !== 'PANTS') goToCollection('PANTS');
   } else if (hash === 'archive') {
     if (currentTab !== 'ARCHIVE') renderTab('ARCHIVE');
   } else if (hash === 'info' || hash === 'guide' || hash === 'sizing') {
@@ -10288,6 +10393,8 @@ async function fetchProductsFromDB(force = false) {
 
     const dbJackets = [];
     const dbHoodies = [];
+    const dbPremium = [];
+    const dbPants = [];
 
     data.products.forEach(p => {
       const isSold = (p.status === 'SOLD_OUT' || p.status === 'sold');
@@ -10312,6 +10419,10 @@ async function fetchProductsFromDB(force = false) {
 
       if (p.category === 'HOODIES') {
         dbHoodies.push(item);
+      } else if (p.category === 'PREMIUM') {
+        dbPremium.push(item);
+      } else if (p.category === 'PANTS') {
+        dbPants.push(item);
       } else {
         dbJackets.push(item);
       }
@@ -10338,6 +10449,31 @@ async function fetchProductsFromDB(force = false) {
       HOODIES = [
         ...HOODIES.filter(p => !isSold(p)),
         ...HOODIES.filter(p => isSold(p))
+      ];
+    }
+
+    if (dbPremium.length > 0) {
+      const dbMap = new Map(dbPremium.map(x => [x.id, x]));
+      const existingIds = new Set(PREMIUM.map(x => x.id));
+      PREMIUM = [
+        ...PREMIUM.map(p => dbMap.has(p.id) ? { ...p, ...dbMap.get(p.id) } : p),
+        ...dbPremium.filter(x => !existingIds.has(x.id))
+      ];
+      PREMIUM = [
+        ...PREMIUM.filter(p => !isSold(p)),
+        ...PREMIUM.filter(p => isSold(p))
+      ];
+    }
+    if (dbPants.length > 0) {
+      const dbMap = new Map(dbPants.map(x => [x.id, x]));
+      const existingIds = new Set(PANTS.map(x => x.id));
+      PANTS = [
+        ...PANTS.map(p => dbMap.has(p.id) ? { ...p, ...dbMap.get(p.id) } : p),
+        ...dbPants.filter(x => !existingIds.has(x.id))
+      ];
+      PANTS = [
+        ...PANTS.filter(p => !isSold(p)),
+        ...PANTS.filter(p => isSold(p))
       ];
     }
 
