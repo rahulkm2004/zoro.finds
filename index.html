@@ -4169,6 +4169,76 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-quick-btn {
   color: var(--black);
 }
 
+body.is-landing-hero .header-inner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 8px;
+}
+
+body.is-landing-hero .header-left {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  flex: initial;
+}
+
+body.is-landing-hero .header-center {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  justify-self: center;
+  text-align: center;
+}
+
+body.is-landing-hero .header-right,
+body.is-landing-hero .header-nav-group {
+  display: contents;
+}
+
+body.is-landing-hero .nav-cart-btn {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+body.is-landing-hero .nav-link-info {
+  display: none !important;
+}
+
+body.is-landing-hero .nav-link-contact {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  padding: 5px 10px;
+  border: 1px solid rgba(8, 8, 8, 0.24);
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+  border-radius: 2px;
+  color: var(--black);
+  display: inline-flex;
+  align-items: center;
+}
+
+body.is-landing-hero .nav-link-contact:hover {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+
+body.is-landing-hero .nav-reviews-btn {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+}
+
+body.is-landing-hero .header-contact-popup {
+  right: auto;
+  left: 28px;
+  top: 108px;
+}
+
 body.is-landing-hero:not(.is-scrolled-hero) .nav-reviews-btn {
   color: var(--black);
   border-color: rgba(8, 8, 8, 0.28);
@@ -4377,7 +4447,29 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
     width: 100%;
     max-width: 100%;
     padding: 8px 14px 6px;
+    column-gap: 8px;
+    row-gap: 6px;
     box-sizing: border-box;
+  }
+
+  body.is-landing-hero .nav-link-contact {
+    font-size: 0.64rem;
+    padding: 4px 8px;
+    letter-spacing: 0.08em;
+  }
+
+  body.is-landing-hero .nav-reviews-btn {
+    padding: 4px 8px;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+  }
+
+  body.is-landing-hero .header-contact-popup {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    top: 96px;
   }
 
   .hero-cover-section {
@@ -8990,33 +9082,9 @@ function renderActiveCollection() {
   const isSold = (p) => p.status === "sold" || p.status === "SOLD_OUT" || p.status === "sold_out";
 
   if (currentTab === "JACKETS" || currentTab === "HOODIES" || currentTab === "PREMIUM" || currentTab === "PANTS") {
-    if (currentSort === "low-high") {
-      const avail = displayItems.filter(p => !isSold(p)).sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
-      const sold = displayItems.filter(p => isSold(p)).sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
-      displayItems = [...avail, ...sold];
-    } else if (currentSort === "high-low") {
-      const avail = displayItems.filter(p => !isSold(p)).sort((a, b) => parsePrice(b.price) - parsePrice(a.price));
-      const sold = displayItems.filter(p => isSold(p)).sort((a, b) => parsePrice(b.price) - parsePrice(a.price));
-      displayItems = [...avail, ...sold];
-    } else {
-      const avail = displayItems.filter(p => !isSold(p));
-      const sold = displayItems.filter(p => isSold(p));
-      displayItems = [...avail, ...sold];
-    }
-  } else {
-    if (currentSort === "low-high") {
-      displayItems = [...displayItems].sort((a, b) => {
-        const pa = parsePrice(a.price);
-        const pb = parsePrice(b.price);
-        return pa - pb;
-      });
-    } else if (currentSort === "high-low") {
-      displayItems = [...displayItems].sort((a, b) => {
-        const pa = parsePrice(a.price);
-        const pb = parsePrice(b.price);
-        return pb - pa;
-      });
-    }
+    const avail = displayItems.filter(p => !isSold(p));
+    const sold = displayItems.filter(p => isSold(p));
+    displayItems = [...avail, ...sold];
   }
 
   renderCatalogueView(displayItems);
@@ -9038,7 +9106,7 @@ function renderCatalogueView(items) {
   `;
 
   const toolbar = `
-    <div class="catalogue-toolbar" id="catalogueToolbar" aria-label="Catalogue filters and sorting">
+    <div class="catalogue-toolbar" id="catalogueToolbar" aria-label="Catalogue filters">
       <div class="toolbar-section size-section">
         <span class="toolbar-label mono">Size:</span>
         <div class="toolbar-pills" role="radiogroup" aria-label="Filter by size">
@@ -9046,13 +9114,6 @@ function renderCatalogueView(items) {
           ${FILTER_SIZES.map(sz => `
             <button type="button" class="toolbar-btn mono ${currentSize === sz ? 'active' : ''}" onclick="setSizeFilter('${sz}')" aria-pressed="${currentSize === sz}">${sz}</button>
           `).join("")}
-        </div>
-      </div>
-      <div class="toolbar-section sort-section">
-        <span class="toolbar-label mono">Sort:</span>
-        <div class="toolbar-pills" role="radiogroup" aria-label="Sort by price">
-          <button type="button" class="toolbar-btn mono ${currentSort === 'high-low' ? 'active' : ''}" onclick="setSortOrder('high-low')" aria-pressed="${currentSort === 'high-low'}">PRICE: HIGH TO LOW</button>
-          <button type="button" class="toolbar-btn mono ${currentSort === 'low-high' ? 'active' : ''}" onclick="setSortOrder('low-high')" aria-pressed="${currentSort === 'low-high'}">PRICE: LOW TO HIGH</button>
         </div>
       </div>
     </div>
