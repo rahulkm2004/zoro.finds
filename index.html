@@ -4195,19 +4195,42 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
+  gap: clamp(14px, 1.8vw, 22px);
   width: 100%;
-  max-width: min(36%, 400px);
+  max-width: min(37%, 460px);
   min-width: 0;
   pointer-events: auto;
 }
 
+.hero-editorial-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--black);
+  border: 1px solid rgba(8, 8, 8, 0.28);
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.hero-kicker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--black);
+  flex-shrink: 0;
+}
+
 .hero-cover-title {
   font-family: 'Big Shoulders Display', sans-serif;
-  font-size: clamp(3.8rem, 6vw, 6.2rem);
+  font-size: clamp(3.3rem, 5.4vw, 5.6rem);
   font-weight: 900;
-  line-height: 0.86;
-  letter-spacing: 0.015em;
+  line-height: 0.88;
+  letter-spacing: 0.01em;
   text-transform: uppercase;
   color: var(--black);
   text-shadow: none;
@@ -4216,64 +4239,92 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
 
 .hero-cover-subtitle {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: clamp(0.74rem, 0.96vw, 0.88rem);
+  font-size: clamp(0.9rem, 1.25vw, 1.12rem);
   line-height: 1.4;
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(8, 8, 8, 0.78);
-  margin: 12px 0 28px 0;
-  padding: 0;
-  border: none;
+  color: #161513;
+  border-left: 2px solid var(--black);
+  padding-left: 1rem;
+  margin: 0;
+  max-width: 340px;
 }
 
 .hero-cover-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 12px;
   width: 100%;
-  max-width: 240px;
+  margin-top: 4px;
 }
 
-.hero-editorial-link {
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid rgba(8, 8, 8, 0.24);
-  width: 100%;
-  padding: 13px 0;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.hero-cover-btn {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  padding: 14px 22px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: all 0.25s var(--ease-smooth);
+  box-sizing: border-box;
+}
+
+.hero-cover-btn .count {
+  opacity: 0.7;
+  font-size: 0.68rem;
+}
+
+.hero-cover-btn-primary {
+  background: var(--black);
+  color: var(--white);
+  border: 1.5px solid var(--black);
+}
+
+.hero-cover-btn-primary:hover {
+  background: rgba(255, 255, 255, 0.35);
   color: var(--black);
-  text-align: left;
-  transition: border-color 0.25s ease, opacity 0.25s ease;
+  transform: translateY(-2px);
 }
 
-.hero-editorial-link .hero-link-arrow {
-  font-size: 0.95rem;
-  line-height: 1;
-  transition: transform 0.25s var(--ease-out);
+.hero-cover-btn-secondary {
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(6px);
+  color: var(--black);
+  border: 1.5px solid var(--black);
 }
 
-.hero-editorial-link:hover,
-.hero-editorial-link:focus-visible {
-  border-bottom-color: var(--black);
-  outline: none;
+.hero-cover-btn-secondary:hover {
+  background: var(--black);
+  color: var(--white);
+  transform: translateY(-2px);
 }
 
-.hero-editorial-link:hover .hero-link-arrow,
-.hero-editorial-link:focus-visible .hero-link-arrow {
-  transform: translateX(5px);
+.hero-editorial-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(8, 8, 8, 0.2);
+  width: 100%;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #24221e;
+}
+
+.hero-editorial-sep {
+  opacity: 0.4;
 }
 
 @media (max-width: 900px) {
@@ -4286,80 +4337,101 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
 
   .hero-cover-section {
     height: calc(100svh - var(--ann-bar-h, 27px));
-    min-height: 520px;
+    min-height: 540px;
     max-height: none;
   }
 
   .hero-cover-bg {
-    top: 0;
-    bottom: auto;
-    height: 116%;
-    width: 100%;
-    object-fit: cover;
-    object-position: 47% top;
+    object-position: 62% center;
   }
 
   .hero-cover-overlay {
-    padding: calc(var(--site-header-h, 74px) + 8px) 14px 20px;
-    justify-content: center;
-    align-items: flex-start;
-    background: none;
+    padding: 88px 16px 24px;
+    justify-content: flex-end;
+    align-items: stretch;
+    background: linear-gradient(
+      to top,
+      rgba(8, 8, 8, 0.88) 0%,
+      rgba(8, 8, 8, 0.58) 25%,
+      rgba(8, 8, 8, 0.14) 45%,
+      rgba(8, 8, 8, 0) 62%
+    );
   }
 
   .hero-cover-copy {
+    max-width: 100%;
     width: 100%;
-    max-width: clamp(136px, 38.5vw, 190px);
+    gap: 10px;
+  }
+
+  .hero-editorial-kicker {
+    color: var(--bone);
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(8, 8, 8, 0.38);
+    backdrop-filter: blur(6px);
+    font-size: 0.6rem;
+    padding: 5px 10px;
+  }
+
+  .hero-kicker-dot {
+    background: var(--accent-gold);
   }
 
   .hero-cover-title {
-    font-size: clamp(2.15rem, 8.8vw, 3rem);
-    line-height: 0.86;
-    letter-spacing: 0.01em;
-    color: var(--black);
+    font-size: clamp(2.8rem, 13vw, 4.1rem);
+    line-height: 0.9;
+    color: var(--white);
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
   }
 
   .hero-cover-subtitle {
-    font-size: clamp(0.56rem, 2.25vw, 0.72rem);
-    letter-spacing: 0.14em;
-    color: rgba(8, 8, 8, 0.78);
-    margin: 7px 0 18px 0;
-    white-space: nowrap;
+    font-size: clamp(0.8rem, 3.2vw, 0.96rem);
+    line-height: 1.35;
+    color: var(--bone);
+    border-left-color: var(--white);
+    padding-left: 10px;
   }
 
   .hero-cover-actions {
-    max-width: 100%;
-    gap: 2px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
   }
 
-  .hero-editorial-link {
-    padding: 10px 0;
-    min-height: 40px;
-    font-size: clamp(0.6rem, 2.5vw, 0.74rem);
-    letter-spacing: 0.1em;
-    gap: 8px;
+  .hero-cover-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 13px 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    min-height: 46px;
+  }
+
+  .hero-cover-btn-primary {
+    background: var(--white);
+    color: var(--black);
+    border-color: var(--white);
+  }
+
+  .hero-cover-btn-secondary {
+    background: rgba(8, 8, 8, 0.55);
+    backdrop-filter: blur(8px);
+    color: var(--white);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .hero-editorial-meta {
+    display: none;
   }
 }
 
 @media (max-width: 375px) {
-  .hero-cover-copy {
-    max-width: 134px;
-  }
-
-  .hero-cover-title {
-    font-size: 2.05rem;
-  }
-
-  .hero-cover-subtitle {
-    font-size: 0.54rem;
-    letter-spacing: 0.11em;
-    margin: 6px 0 14px 0;
-  }
-
-  .hero-editorial-link {
-    font-size: 0.58rem;
-    letter-spacing: 0.08em;
-    padding: 9px 0;
-    min-height: 38px;
+  .hero-cover-btn {
+    font-size: 0.65rem;
+    padding: 12px 6px;
+    letter-spacing: 0.04em;
   }
 }
 
@@ -8556,18 +8628,23 @@ function renderLandingPage() {
                 />
                 <div class="hero-cover-overlay">
                     <div class="hero-cover-copy">
+                        <div class="hero-editorial-kicker">
+                            <span class="hero-kicker-dot" aria-hidden="true"></span>
+                            <span>CURATED VINTAGE ARCHIVE</span>
+                        </div>
                         <h1 class="hero-cover-title">ZORO.FINDS</h1>
-                        <p class="hero-cover-subtitle">VINTAGE / ONE-OF-ONE</p>
-                        <nav class="hero-cover-actions" aria-label="Primary Collections">
-                            <button type="button" class="hero-editorial-link" onclick="goToCollection('HOODIES')">
-                                <span>SHOP HOODIES</span>
-                                <span class="hero-link-arrow" aria-hidden="true">→</span>
-                            </button>
-                            <button type="button" class="hero-editorial-link" onclick="goToCollection('JACKETS')">
-                                <span>SHOP JACKETS</span>
-                                <span class="hero-link-arrow" aria-hidden="true">→</span>
-                            </button>
-                        </nav>
+                        <p class="hero-cover-subtitle">ONE-OF-ONE<br>RARE FINDS.</p>
+                        <div class="hero-cover-actions">
+                            <button type="button" class="hero-cover-btn hero-cover-btn-primary" onclick="goToCollection('HOODIES')">SHOP HOODIES <span class="count">(${activeHoodies})</span></button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('JACKETS')">SHOP JACKETS <span class="count">(${activeJackets})</span></button>
+                        </div>
+                        <div class="hero-editorial-meta" aria-hidden="true">
+                            <span>1 OF 1 PIECES</span>
+                            <span class="hero-editorial-sep">/</span>
+                            <span>HANDPICKED OUTERWEAR</span>
+                            <span class="hero-editorial-sep">/</span>
+                            <span>NO RESTOCKS</span>
+                        </div>
                     </div>
                 </div>
             </section>
