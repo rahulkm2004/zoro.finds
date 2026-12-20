@@ -4237,7 +4237,7 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(14px, 1.8vw, 22px);
+  gap: clamp(22px, 2.8vw, 32px);
   width: 100%;
   max-width: min(37%, 460px);
   min-width: 0;
@@ -4269,10 +4269,10 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
 
 .hero-cover-title {
   font-family: 'Big Shoulders Display', sans-serif;
-  font-size: clamp(3.3rem, 5.4vw, 5.6rem);
+  font-size: clamp(3.5rem, 5.8vw, 6rem);
   font-weight: 900;
   line-height: 0.88;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
   text-transform: uppercase;
   color: var(--black);
   text-shadow: none;
@@ -4406,7 +4406,7 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   .hero-cover-copy {
     max-width: 100%;
     width: 100%;
-    gap: 10px;
+    gap: 16px;
   }
 
   .hero-editorial-kicker {
@@ -8714,12 +8714,7 @@ function renderLandingPage() {
                 />
                 <div class="hero-cover-overlay">
                     <div class="hero-cover-copy">
-                        <div class="hero-editorial-kicker">
-                            <span class="hero-kicker-dot" aria-hidden="true"></span>
-                            <span>CURATED VINTAGE ARCHIVE</span>
-                        </div>
                         <h1 class="hero-cover-title">ZORO.FINDS</h1>
-                        <p class="hero-cover-subtitle">ONE-OF-ONE<br>RARE FINDS.</p>
                         <div class="hero-cover-actions">
                             <button type="button" class="hero-cover-btn hero-cover-btn-primary" onclick="goToCollection('HOODIES')">SHOP HOODIES <span class="count">(${activeHoodies})</span></button>
                             <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('JACKETS')">SHOP JACKETS <span class="count">(${activeJackets})</span></button>
