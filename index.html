@@ -21,7 +21,7 @@ fbq('track', 'PageView');
 src="https://www.facebook.com/tr?id=28304052189213734&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
-<link rel="preload" as="image" href="images/hero-poster.webp" type="image/webp">
+<link rel="preload" as="image" href="images/hero-cover.jpg" type="image/jpeg">
 <link rel="preload" as="image" href="images/zoro/center.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -654,6 +654,8 @@ body {
   background: linear-gradient(180deg, rgba(8,8,8,0.2) 0%, rgba(8,8,8,0.45) 50%, rgba(8,8,8,0.88) 100%);
   pointer-events: none;
 }
+
+/* legacy hero placeholder replaced at end of stylesheet */
 
 .hero-content-box {
   position: relative;
@@ -4063,6 +4065,374 @@ footer {
   background: #22c55e;
   box-shadow: 0 0 10px #22c55e;
   animation: dropPulse 1.5s infinite;
+}
+
+/* =========================================================================
+   FULL-SCREEN EDITORIAL COVER HERO (INTEGRATED LEFT NEGATIVE SPACE LAYOUT)
+   ========================================================================= */
+body.is-landing-hero .editorial-landing.cinematic-theme {
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100%;
+}
+
+body.is-landing-hero .site-header {
+  position: fixed;
+  top: var(--ann-bar-h, 29px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 90;
+  transition: background-color 0.25s ease, border-color 0.25s ease, top 0.2s ease;
+}
+
+body.is-landing-hero.is-scrolled-hero .site-header {
+  top: 0;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .site-header {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .site-header .header-center {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.is-landing-hero .site-header .header-center {
+  transition: opacity 0.25s ease;
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .sidebar-toggle-btn {
+  color: var(--black);
+  border-color: rgba(8, 8, 8, 0.28);
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .sidebar-toggle-btn:hover {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .nav-quick-btn {
+  color: var(--black);
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .nav-reviews-btn {
+  color: var(--black);
+  border-color: rgba(8, 8, 8, 0.28);
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn {
+  color: var(--black);
+  border: 1px solid rgba(8, 8, 8, 0.3);
+  background: rgba(255, 255, 255, 0.26);
+  backdrop-filter: blur(6px);
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn:hover {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+
+body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
+  background: var(--black);
+  color: var(--white);
+}
+
+.hero-cover-section {
+  position: relative;
+  width: 100%;
+  height: calc(100svh - var(--ann-bar-h, 29px));
+  min-height: 620px;
+  max-height: 1120px;
+  overflow: hidden;
+  background: #e2dfd6;
+  border-bottom: 1px solid var(--line-dark);
+}
+
+.hero-cover-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 17%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hero-cover-overlay {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: calc(var(--site-header-h, 68px) + clamp(16px, 3vh, 36px)) clamp(22px, 4.5vw, 64px) clamp(24px, 4vh, 52px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.hero-cover-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(14px, 1.8vw, 22px);
+  width: 100%;
+  max-width: min(37%, 460px);
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.hero-editorial-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--black);
+  border: 1px solid rgba(8, 8, 8, 0.28);
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.hero-kicker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--black);
+  flex-shrink: 0;
+}
+
+.hero-cover-title {
+  font-family: 'Big Shoulders Display', sans-serif;
+  font-size: clamp(3.3rem, 5.4vw, 5.6rem);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--black);
+  text-shadow: none;
+  margin: 0;
+}
+
+.hero-cover-subtitle {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: clamp(0.9rem, 1.25vw, 1.12rem);
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #161513;
+  border-left: 2px solid var(--black);
+  padding-left: 1rem;
+  margin: 0;
+  max-width: 340px;
+}
+
+.hero-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.hero-cover-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 14px 22px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: all 0.25s var(--ease-smooth);
+  box-sizing: border-box;
+}
+
+.hero-cover-btn .count {
+  opacity: 0.7;
+  font-size: 0.68rem;
+}
+
+.hero-cover-btn-primary {
+  background: var(--black);
+  color: var(--white);
+  border: 1.5px solid var(--black);
+}
+
+.hero-cover-btn-primary:hover {
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--black);
+  transform: translateY(-2px);
+}
+
+.hero-cover-btn-secondary {
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(6px);
+  color: var(--black);
+  border: 1.5px solid var(--black);
+}
+
+.hero-cover-btn-secondary:hover {
+  background: var(--black);
+  color: var(--white);
+  transform: translateY(-2px);
+}
+
+.hero-editorial-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(8, 8, 8, 0.2);
+  width: 100%;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #24221e;
+}
+
+.hero-editorial-sep {
+  opacity: 0.4;
+}
+
+@media (max-width: 900px) {
+  body.is-landing-hero .header-inner {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 14px 6px;
+    box-sizing: border-box;
+  }
+
+  .hero-cover-section {
+    height: calc(100svh - var(--ann-bar-h, 27px));
+    min-height: 540px;
+    max-height: none;
+  }
+
+  .hero-cover-bg {
+    object-position: 62% center;
+  }
+
+  .hero-cover-overlay {
+    padding: 88px 16px 24px;
+    justify-content: flex-end;
+    align-items: stretch;
+    background: linear-gradient(
+      to top,
+      rgba(8, 8, 8, 0.88) 0%,
+      rgba(8, 8, 8, 0.58) 25%,
+      rgba(8, 8, 8, 0.14) 45%,
+      rgba(8, 8, 8, 0) 62%
+    );
+  }
+
+  .hero-cover-copy {
+    max-width: 100%;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .hero-editorial-kicker {
+    color: var(--bone);
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(8, 8, 8, 0.38);
+    backdrop-filter: blur(6px);
+    font-size: 0.6rem;
+    padding: 5px 10px;
+  }
+
+  .hero-kicker-dot {
+    background: var(--accent-gold);
+  }
+
+  .hero-cover-title {
+    font-size: clamp(2.8rem, 13vw, 4.1rem);
+    line-height: 0.9;
+    color: var(--white);
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .hero-cover-subtitle {
+    font-size: clamp(0.8rem, 3.2vw, 0.96rem);
+    line-height: 1.35;
+    color: var(--bone);
+    border-left-color: var(--white);
+    padding-left: 10px;
+  }
+
+  .hero-cover-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .hero-cover-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 13px 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    min-height: 46px;
+  }
+
+  .hero-cover-btn-primary {
+    background: var(--white);
+    color: var(--black);
+    border-color: var(--white);
+  }
+
+  .hero-cover-btn-secondary {
+    background: rgba(8, 8, 8, 0.55);
+    backdrop-filter: blur(8px);
+    color: var(--white);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .hero-editorial-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 375px) {
+  .hero-cover-btn {
+    font-size: 0.65rem;
+    padding: 12px 6px;
+    letter-spacing: 0.04em;
+  }
 }
 
 </style>
@@ -7993,6 +8363,14 @@ function setSortOrder(sort) {
 
 function renderTab(tab) {
   currentTab = tab;
+  if (document.body) {
+    document.body.classList.toggle("is-landing-hero", tab === "HOME");
+    if (tab !== "HOME") {
+      document.body.classList.remove("is-scrolled-hero");
+      const hdr = document.querySelector(".site-header");
+      if (hdr) hdr.style.top = "";
+    }
+  }
   
   document.querySelectorAll(".nav-quick-btn").forEach(btn => btn.classList.remove("active"));
   if (tab === "ARCHIVE") {
@@ -8181,7 +8559,52 @@ function initZoroUnseen() {
 /* =========================================================================
    EDITORIAL LANDING PAGE RENDERER (THRFT REFERENCE STYLE)
 ========================================================================= */
+function syncHeroChromeMetrics() {
+    const root = document.documentElement;
+    const header = document.querySelector(".site-header");
+    const annBar = document.querySelector(".announcement-bar");
+    if (header) root.style.setProperty("--site-header-h", header.offsetHeight + "px");
+    if (annBar) {
+        const annRect = annBar.getBoundingClientRect();
+        const visibleAnnH = Math.max(0, Math.round(annRect.bottom));
+        root.style.setProperty("--ann-bar-h", (annBar.offsetHeight || 29) + "px");
+        if (header && document.body && document.body.classList.contains("is-landing-hero") && !document.body.classList.contains("is-scrolled-hero")) {
+            header.style.top = visibleAnnH + "px";
+        } else if (header) {
+            header.style.top = "";
+        }
+    }
+    if (document.body && currentTab === "HOME") {
+        document.body.classList.add("is-landing-hero");
+        document.body.classList.toggle("is-scrolled-hero", window.scrollY > 40);
+    }
+}
+
+if (!window.__heroChromeBound) {
+    window.__heroChromeBound = true;
+    window.addEventListener("scroll", () => {
+        if (document.body && currentTab === "HOME") {
+            const scrolled = window.scrollY > 40;
+            document.body.classList.toggle("is-scrolled-hero", scrolled);
+            const header = document.querySelector(".site-header");
+            const annBar = document.querySelector(".announcement-bar");
+            if (header && annBar && !scrolled) {
+                header.style.top = Math.max(0, Math.round(annBar.getBoundingClientRect().bottom)) + "px";
+            } else if (header) {
+                header.style.top = "";
+            }
+        }
+    }, { passive: true });
+    window.addEventListener("resize", () => {
+        if (currentTab === "HOME") syncHeroChromeMetrics();
+    }, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => { if (currentTab === "HOME") syncHeroChromeMetrics(); });
+    }
+}
+
 function renderLandingPage() {
+    syncHeroChromeMetrics();
     const activeHoodies = HOODIES.filter(h => isProductReleased(h) && h.status !== "sold" && h.status !== "SOLD_OUT").length;
     const activeJackets = PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length;
 
@@ -8191,35 +8614,36 @@ function renderLandingPage() {
             <!-- TOP NAVIGATION (INSPIRED BY REFERENCE) -->
 
 
-            <!-- HERO VIDEO & EDITORIAL MONOLITH -->
-            <section class="editorial-hero-wrapper" aria-label="Brand Hero Video">
-                <div class="hero-video-container">
-                    <video class="hero-video-media" autoplay loop muted playsinline preload="metadata" poster="images/hero-poster.webp">
-                        <source src="images/hero-video.mp4" type="video/mp4">
-                    </video>
-                    <div class="hero-video-overlay cinematic-overlay"></div>
-                    
-                    <!-- Cursor-reactive Zoro character panel -->
-                    <div id="heroCharPanel" class="hero-char-panel" aria-label="Interactive Zoro character">
-                        <img
-                            id="heroCharImg"
-                            class="hero-char-img"
-                            src="images/zoro/center.webp"
-                            alt="Zoro"
-                            loading="eager"
-                            decoding="async"
-                            draggable="false"
-                        />
-                    </div>
-                    
-                    <div class="hero-content-box cinematic-layout">
-                        <div class="hero-branding">
-                            <h1 class="hero-main-title oversize-brand">ZORO.FINDS</h1>
-                            <p class="hero-subtitle editorial-text">ONE-OF-ONE<br>RARE FINDS.</p>
+            <!-- FULL-SCREEN EDITORIAL COVER HERO -->
+            <section class="editorial-hero-wrapper hero-cover-section" aria-label="ZORO.FINDS Editorial Hero">
+                <img
+                    class="hero-cover-bg"
+                    src="images/hero-cover.jpg"
+                    width="3024"
+                    height="4032"
+                    alt="ZORO.FINDS Editorial Cover"
+                    decoding="sync"
+                    fetchpriority="high"
+                    draggable="false"
+                />
+                <div class="hero-cover-overlay">
+                    <div class="hero-cover-copy">
+                        <div class="hero-editorial-kicker">
+                            <span class="hero-kicker-dot" aria-hidden="true"></span>
+                            <span>CURATED VINTAGE ARCHIVE</span>
                         </div>
-                        <div class="hero-actions-row cinematic-actions">
-                            <button type="button" class="hero-cta-btn modern-btn" onclick="goToCollection('JACKETS')">SHOP JACKETS <span class="count">(${activeJackets})</span></button>
-                            <button type="button" class="hero-cta-btn secondary modern-btn" onclick="goToCollection('HOODIES')">SHOP HOODIES <span class="count">(${activeHoodies})</span></button>
+                        <h1 class="hero-cover-title">ZORO.FINDS</h1>
+                        <p class="hero-cover-subtitle">ONE-OF-ONE<br>RARE FINDS.</p>
+                        <div class="hero-cover-actions">
+                            <button type="button" class="hero-cover-btn hero-cover-btn-primary" onclick="goToCollection('HOODIES')">SHOP HOODIES <span class="count">(${activeHoodies})</span></button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('JACKETS')">SHOP JACKETS <span class="count">(${activeJackets})</span></button>
+                        </div>
+                        <div class="hero-editorial-meta" aria-hidden="true">
+                            <span>1 OF 1 PIECES</span>
+                            <span class="hero-editorial-sep">/</span>
+                            <span>HANDPICKED OUTERWEAR</span>
+                            <span class="hero-editorial-sep">/</span>
+                            <span>NO RESTOCKS</span>
                         </div>
                     </div>
                 </div>
@@ -8492,22 +8916,6 @@ function renderLandingPage() {
             });
         }, { passive: true });
         
-        // Pause hero video when offscreen to conserve CPU & battery
-        const heroContainer = document.querySelector('.hero-video-container');
-        const heroVideo = document.querySelector('.hero-video-media');
-        if (heroContainer && heroVideo) {
-            const heroObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        if (heroVideo.paused) heroVideo.play().catch(() => {});
-                    } else {
-                        if (!heroVideo.paused) heroVideo.pause();
-                    }
-                });
-            }, { threshold: 0.05 });
-            heroObserver.observe(heroContainer);
-        }
-
         window.dispatchEvent(new Event('scroll'));
         updateCartBadges(); // To update the top nav badge
         initZoroUnseen();
