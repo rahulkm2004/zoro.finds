@@ -7,7 +7,7 @@
 CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY,
   product_name TEXT NOT NULL,
-  category TEXT NOT NULL CHECK(category IN ('HOODIES', 'JACKETS')),
+  category TEXT NOT NULL CHECK(category IN ('HOODIES', 'JACKETS', 'PREMIUM', 'PANTS')),
   price TEXT NOT NULL,
   numeric_price REAL NOT NULL,
   description TEXT,
