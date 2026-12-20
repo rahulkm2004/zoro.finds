@@ -4144,8 +4144,7 @@ body.is-landing-hero:not(.is-scrolled-hero) .site-header {
 }
 
 body.is-landing-hero:not(.is-scrolled-hero) .site-header .header-center {
-  opacity: 0;
-  pointer-events: none;
+  display: none;
 }
 
 body.is-landing-hero .site-header .header-center {
@@ -4170,37 +4169,21 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-quick-btn {
 }
 
 body.is-landing-hero .header-inner {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: auto auto;
+  display: flex;
   align-items: center;
-  column-gap: 16px;
-  row-gap: 8px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-body.is-landing-hero .header-left {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-  flex: initial;
-}
-
-body.is-landing-hero .header-center {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  justify-self: center;
-  text-align: center;
-}
-
+body.is-landing-hero .header-left,
 body.is-landing-hero .header-right,
 body.is-landing-hero .header-nav-group {
   display: contents;
 }
 
-body.is-landing-hero .nav-cart-btn {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
+body.is-landing-hero .sidebar-toggle-btn {
+  order: 1;
+  flex-shrink: 0;
 }
 
 body.is-landing-hero .nav-link-info {
@@ -4208,11 +4191,10 @@ body.is-landing-hero .nav-link-info {
 }
 
 body.is-landing-hero .nav-link-contact {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-  padding: 5px 10px;
-  border: 1px solid rgba(8, 8, 8, 0.24);
+  order: 2;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border: 1px solid rgba(8, 8, 8, 0.26);
   background: rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(6px);
   border-radius: 2px;
@@ -4228,15 +4210,19 @@ body.is-landing-hero .nav-link-contact:hover {
 }
 
 body.is-landing-hero .nav-reviews-btn {
-  grid-column: 3;
-  grid-row: 2;
-  justify-self: end;
+  order: 3;
+  flex-shrink: 0;
+}
+
+body.is-landing-hero .nav-cart-btn {
+  order: 4;
+  flex-shrink: 0;
 }
 
 body.is-landing-hero .header-contact-popup {
   right: auto;
-  left: 28px;
-  top: 108px;
+  left: clamp(16px, 24vw, 340px);
+  top: 76px;
 }
 
 body.is-landing-hero:not(.is-scrolled-hero) .nav-reviews-btn {
@@ -4442,26 +4428,77 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   opacity: 0.4;
 }
 
+@keyframes heroTitleReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(-35px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroButtonRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-cover-section.hero-intro-animate .hero-cover-title {
+  animation: heroTitleReveal 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  will-change: transform, opacity;
+}
+
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn {
+  animation: heroButtonRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(1) { animation-delay: 0.32s; }
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(2) { animation-delay: 0.44s; }
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(3) { animation-delay: 0.56s; }
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(4) { animation-delay: 0.68s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-cover-section.hero-intro-animate .hero-cover-title,
+  .hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
 @media (max-width: 900px) {
   body.is-landing-hero .header-inner {
     width: 100%;
     max-width: 100%;
-    padding: 8px 14px 6px;
-    column-gap: 8px;
-    row-gap: 6px;
+    padding: 10px 14px;
+    gap: 8px;
     box-sizing: border-box;
   }
 
   body.is-landing-hero .nav-link-contact {
     font-size: 0.64rem;
-    padding: 4px 8px;
+    padding: 5px 9px;
     letter-spacing: 0.08em;
   }
 
   body.is-landing-hero .nav-reviews-btn {
-    padding: 4px 8px;
+    padding: 5px 9px;
     font-size: 0.62rem;
     letter-spacing: 0.06em;
+  }
+
+  body.is-landing-hero .nav-cart-btn {
+    padding: 5px 10px;
+    font-size: 0.66rem;
   }
 
   body.is-landing-hero .header-contact-popup {
@@ -4469,7 +4506,7 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
     right: 12px;
     width: auto;
     max-width: calc(100vw - 24px);
-    top: 96px;
+    top: 74px;
   }
 
   .hero-cover-section {
@@ -8741,12 +8778,34 @@ if (!window.__heroChromeBound) {
     }
 }
 
+let _heroIntroPlayed = false;
+
+function updateLandingHeroCounts() {
+    const heroSection = document.querySelector(".hero-cover-section");
+    if (!heroSection) return;
+    const activeHoodies = HOODIES.filter(h => isProductReleased(h) && h.status !== "sold" && h.status !== "SOLD_OUT").length;
+    const activeJackets = PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length;
+    const activePremium = PREMIUM.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
+    const activePants = PANTS.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
+    const btns = heroSection.querySelectorAll(".hero-cover-actions .hero-cover-btn");
+    if (btns[0]) btns[0].innerHTML = `SHOP HOODIES <span class="count">(${activeHoodies})</span>`;
+    if (btns[1]) btns[1].innerHTML = `SHOP JACKETS <span class="count">(${activeJackets})</span>`;
+    if (btns[2]) btns[2].innerHTML = `SHOP PREMIUM${activePremium > 0 ? ` <span class="count">(${activePremium})</span>` : ''}`;
+    if (btns[3]) btns[3].innerHTML = `SHOP PANTS${activePants > 0 ? ` <span class="count">(${activePants})</span>` : ''}`;
+}
+
 function renderLandingPage() {
     syncHeroChromeMetrics();
     const activeHoodies = HOODIES.filter(h => isProductReleased(h) && h.status !== "sold" && h.status !== "SOLD_OUT").length;
     const activeJackets = PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length;
     const activePremium = PREMIUM.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
     const activePants = PANTS.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shouldAnimateHero = !_heroIntroPlayed && !prefersReducedMotion;
+    if (shouldAnimateHero) {
+        _heroIntroPlayed = true;
+    }
 
     mainEl.innerHTML = `
         <div class="editorial-landing cinematic-theme">
@@ -8755,7 +8814,7 @@ function renderLandingPage() {
 
 
             <!-- FULL-SCREEN EDITORIAL COVER HERO -->
-            <section class="editorial-hero-wrapper hero-cover-section" aria-label="ZORO.FINDS Editorial Hero">
+            <section class="editorial-hero-wrapper hero-cover-section${shouldAnimateHero ? ' hero-intro-animate' : ''}" aria-label="ZORO.FINDS Editorial Hero">
                 <img
                     class="hero-cover-bg"
                     src="images/hero-cover.jpg"
@@ -8792,6 +8851,13 @@ function renderLandingPage() {
     setTimeout(() => {
         updateCartBadges();
     }, 100);
+
+    if (shouldAnimateHero) {
+        setTimeout(() => {
+            const heroSection = document.querySelector(".hero-cover-section.hero-intro-animate");
+            if (heroSection) heroSection.classList.remove("hero-intro-animate");
+        }, 1450);
+    }
 }
 
 /* =========================================================================
@@ -10492,9 +10558,13 @@ async function fetchProductsFromDB(force = false) {
       ];
     }
 
-    // Refresh active view to reflect updated database status
+    // Refresh active view to reflect updated database status without replaying landing entrance
     if (typeof currentTab !== 'undefined') {
-      renderTab(currentTab);
+      if (currentTab === 'HOME' && document.querySelector('.hero-cover-section')) {
+        updateLandingHeroCounts();
+      } else {
+        renderTab(currentTab);
+      }
     }
   } catch (e) {
     // Graceful offline fallback
