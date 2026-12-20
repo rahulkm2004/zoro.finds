@@ -251,12 +251,6 @@
     "numericPrice": 1099,
     "status": "sold"
   },
-  "ZH-107": {
-    "name": "Under Armour NFL Scouting Combine Technical Quarter-Zip Pullover — Midnight Navy & Heather Grey",
-    "price": "₹1,099",
-    "numericPrice": 1099,
-    "status": "available"
-  },
   "ZH-108": {
     "name": "Polo Ralph Lauren Vintage Heavyweight Waffle-Lined Fleece Hoodie — Washed Cranberry Crimson",
     "price": "₹1,399",
@@ -275,20 +269,8 @@
     "numericPrice": 1199,
     "status": "sold"
   },
-  "ZH-111": {
-    "name": "Nike Sportswear Vintage Arch Big Swoosh Raglan Pullover Hoodie — Heather Oatmeal Grey",
-    "price": "₹999",
-    "numericPrice": 999,
-    "status": "available"
-  },
   "ZH-112": {
     "name": "Calvin Klein Jeans Washed Monogram Boxy Cropped Raw-Hem Hoodie — Sunset Peach Coral",
-    "price": "₹1,099",
-    "numericPrice": 1099,
-    "status": "available"
-  },
-  "ZH-113": {
-    "name": "Under Armour Lightweight Washed Fleece Full-Zip Hoodie — Faded Charcoal Slate",
     "price": "₹1,099",
     "numericPrice": 1099,
     "status": "available"
