@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="ZORO.FINDS — Curated one-of-one vintage archive featuring rare jackets, hoodies, premium pieces, and wide-leg pants with Pan-India shipping.">
 <title>ZORO.FINDS — Curated Vintage & 1-of-1 Thrift Archive</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23080808'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Arial Black,sans-serif' font-weight='900' font-size='36' fill='%23ffffff'%3EZ%3C/text%3E%3C/svg%3E">
 <!-- Meta Pixel Code -->
 <script>
 !function(f,b,e,v,n,t,s)
@@ -21,8 +23,9 @@ fbq('track', 'PageView');
 src="https://www.facebook.com/tr?id=28304052189213734&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
-<link rel="preload" as="image" href="images/hero-cover.jpg" type="image/jpeg">
-<link rel="preload" as="image" href="images/zoro/center.webp" type="image/webp">
+<link rel="preload" as="image" href="images/webp/hero-cover-900.webp" media="(max-width: 900px)" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" href="images/webp/hero-cover-1600.webp" media="(min-width: 901px)" type="image/webp" fetchpriority="high">
+<link rel="preconnect" href="https://checkout.razorpay.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -30,7 +33,6 @@ src="https://www.facebook.com/tr?id=28304052189213734&ev=PageView&noscript=1"
 <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 </noscript>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <style>
 /* =========================================================================
    DESIGN SYSTEM & CSS TOKENS (INSPIRED BY THRFT / HIGH-END FASHION ARCHIVE)
@@ -4261,6 +4263,14 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   border-bottom: 1px solid var(--line-dark);
 }
 
+.hero-cover-section picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .hero-cover-bg {
   position: absolute;
   inset: 0;
@@ -4524,7 +4534,15 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
     max-height: none;
   }
 
-  .hero-cover-bg {
+  .hero-cover-section picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-cover-bg {
     object-position: 62% center;
   }
 
@@ -4659,7 +4677,7 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
     </div>
 
     <div class="header-center">
-      <a href="javascript:void(0)" onclick="goToHome()" class="brand-link" aria-label="ZORO.FINDS Home">
+      <a href="#home" onclick="event.preventDefault(); goToHome()" class="brand-link" aria-label="ZORO.FINDS Home">
         <div class="brand-logo-text">ZORO.FINDS</div>
         <span class="brand-sub-badge">VINTAGE ARCHIVE</span>
       </a>
@@ -8196,6 +8214,60 @@ function goToReviews() {
    SHOPPING CART & REAL-TIME LOCAL STORAGE VALIDATION (1-OF-1 ARCHIVE)
 ========================================================================= */
 const CART_STORAGE_KEY = "zoroFindsCartItems";
+const CHECKOUT_DRAFT_KEY = "zf_checkout_draft";
+
+const OPT_WEBP_IMAGES = new Set([
+  "images/zf031-1.jpg","images/zf031-6.jpg","images/zf032-8.jpg","images/zf033-1.jpg",
+  "images/zf034-9.jpg","images/zf035-13.jpg","images/zf036-6.jpg","images/zf039-7.jpg",
+  "images/zf040-7.jpg","images/zf043-11.jpg","images/zf052-1.jpg","images/zf052-2.jpg",
+  "images/zf052-3.jpg","images/zf052-4.jpg","images/zf052-6.jpg",
+  "images/zf132-1.jpg","images/zf132-9.jpg","images/zf132-10.jpg"
+]);
+
+function optImgUrl(src) {
+  if (!src || typeof src !== "string") return src;
+  const normalized = src.trim();
+  if (OPT_WEBP_IMAGES.has(normalized)) {
+    return normalized.replace(/^images\//, "images/webp/").replace(/\.jpg$/i, ".webp");
+  }
+  return normalized;
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let _razorpayLoadPromise = null;
+function ensureRazorpaySDK(timeoutMs = 12000) {
+  if (typeof window.Razorpay !== "undefined") return Promise.resolve(true);
+  if (_razorpayLoadPromise) return _razorpayLoadPromise;
+  _razorpayLoadPromise = new Promise((resolve) => {
+    const existing = document.querySelector('script[src*="checkout.razorpay.com"]');
+    const script = existing || document.createElement("script");
+    let settled = false;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      if (!ok) _razorpayLoadPromise = null;
+      resolve(ok);
+    };
+    const timer = setTimeout(() => done(typeof window.Razorpay !== "undefined"), timeoutMs);
+    script.addEventListener("load", () => { clearTimeout(timer); done(true); }, { once: true });
+    script.addEventListener("error", () => { clearTimeout(timer); done(false); }, { once: true });
+    if (!existing) {
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  });
+  return _razorpayLoadPromise;
+}
 
 /* =========================================================================
    SUBTLE UI SOUND EFFECTS (ADD TO CART & BUY NOW)
@@ -8320,13 +8392,13 @@ async function syncAndValidateCart(notifyUser = false) {
   }
 
   try {
-    const res = await fetch("/api/validate-cart", {
+    const res = await fetchWithTimeout("/api/validate-cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         items: currentCart
       })
-    });
+    }, 15000);
 
     if (res.ok) {
       const data = await res.json();
@@ -8386,13 +8458,13 @@ async function addToCart(productId, sizeChoice, openDrawer = false, suppressSoun
 
   // Real-time backend validation before adding
   try {
-    const res = await fetch("/api/validate-cart", {
+    const res = await fetchWithTimeout("/api/validate-cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         items: [{ id: productId }]
       })
-    });
+    }, 10000);
     if (res.ok) {
       const data = await res.json();
       if (!data.valid && data.sold_items && data.sold_items.includes(productId)) {
@@ -8471,6 +8543,7 @@ async function openCartDrawer() {
   renderCartDrawer();
   cartBackdrop.classList.add("open");
   document.body.style.overflow = "hidden";
+  ensureRazorpaySDK();
   // Validate items against database status in real-time
   await syncAndValidateCart(true);
 }
@@ -8881,16 +8954,20 @@ function renderLandingPage() {
 
             <!-- FULL-SCREEN EDITORIAL COVER HERO -->
             <section class="editorial-hero-wrapper hero-cover-section${shouldAnimateHero ? ' hero-intro-animate' : ''}" aria-label="ZORO.FINDS Editorial Hero">
-                <img
-                    class="hero-cover-bg"
-                    src="images/hero-cover.jpg"
-                    width="3024"
-                    height="4032"
-                    alt="ZORO.FINDS Editorial Cover"
-                    decoding="sync"
-                    fetchpriority="high"
-                    draggable="false"
-                />
+                <picture>
+                    <source media="(max-width: 900px)" srcset="images/webp/hero-cover-900.webp" type="image/webp">
+                    <source media="(min-width: 901px)" srcset="images/webp/hero-cover-1600.webp" type="image/webp">
+                    <img
+                        class="hero-cover-bg"
+                        src="images/hero-cover.jpg"
+                        width="3024"
+                        height="4032"
+                        alt="ZORO.FINDS Editorial Cover"
+                        decoding="sync"
+                        fetchpriority="high"
+                        draggable="false"
+                    />
+                </picture>
                 <div class="hero-cover-overlay">
                     <div class="hero-cover-copy">
                         <h1 class="hero-cover-title">ZORO.FINDS</h1>
@@ -9285,9 +9362,13 @@ function renderCatalogueView(items) {
     card.style.animationDelay = (i * 0.03) + "s";
     card.setAttribute("aria-label", `${p.name}, ${p.price}${isSold ? ", sold" : ""}`);
 
+    const cardSize = p.id === "ZF-131"
+      ? String(p.displaySize || p.size || "L").replace(/\s*\(Authentic RL sizing S\)/i, "").trim()
+      : (p.displaySize || p.size);
+
     card.innerHTML = `
       <div class="card-img-wrap">
-        <img src="${imgs[0]}" alt="${escapeHtml(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">
+        <img src="${optImgUrl(imgs[0])}" data-fallback-src="${escapeHtml(imgs[0])}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="${escapeHtml(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" ${i < 2 ? 'fetchpriority="high"' : ''} decoding="async">
         <div class="card-id mono">${escapeHtml(p.id)}</div>
         ${isSold ? '<div class="sold-tag">Sold Out</div>' : ''}
       </div>
@@ -9297,7 +9378,7 @@ function renderCatalogueView(items) {
         ${p.caption ? `<div class="card-caption mono" style="font-size: 0.68rem; color: #f59e0b; font-weight: 700; margin: 3px 0 0 0;">✦ ${escapeHtml(p.caption)}</div>` : ''}
         <div class="card-meta mono">
           <div class="card-price-group">${priceHTML(p, 'price-sale', 'price-orig')}</div>
-          <span>${escapeHtml(p.displaySize || p.size)}</span>
+          <span>${escapeHtml(cardSize)}</span>
         </div>
       </div>
     `;
@@ -9414,6 +9495,16 @@ function renderReviews() {
    CHECKOUT PAGE & ORDER PLACEMENT FLOW (1-OF-1 ATOMIC CHECKOUT)
 ========================================================================= */
 async function startCheckout() {
+  ensureRazorpaySDK();
+  try {
+    const rawDraft = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+    if (rawDraft) {
+      const parsedDraft = JSON.parse(rawDraft);
+      if (parsedDraft.paymentMethod === "cod" || parsedDraft.paymentMethod === "online") {
+        checkoutPaymentMethod = parsedDraft.paymentMethod;
+      }
+    }
+  } catch (e) {}
   const validation = await syncAndValidateCart(true);
   const cart = validation.cart;
   if (!cart || cart.length === 0) {
@@ -9433,6 +9524,9 @@ async function startCheckout() {
   }
 
   currentTab = "CHECKOUT";
+  if (window.location.hash !== "#checkout") {
+    try { history.pushState(null, null, "#checkout"); } catch (e) { window.location.hash = "checkout"; }
+  }
   renderTab("CHECKOUT");
   window.scrollTo({ top: 0, behavior: "instant" });
   return true;
@@ -9539,6 +9633,7 @@ function setCheckoutPaymentMethod(method) {
       btn.innerHTML = `PROCEED TO PAY (₹${subtotal.toLocaleString('en-IN')}) →`;
     }
   }
+  saveCheckoutDraft();
 
   if (badgeTitle && badgeDesc) {
     if (isCod) {
@@ -9549,6 +9644,37 @@ function setCheckoutPaymentMethod(method) {
       badgeDesc.textContent = "FREE Pan-India Shipping. Pay full amount (₹" + subtotal.toLocaleString('en-IN') + ") securely online via UPI, Cards, NetBanking, or Wallet.";
     }
   }
+}
+
+function saveCheckoutDraft() {
+  try {
+    const draft = {
+      name: document.getElementById("custName")?.value || "",
+      phone: document.getElementById("custPhone")?.value || "",
+      email: document.getElementById("custEmail")?.value || "",
+      address: document.getElementById("custAddress")?.value || "",
+      city: document.getElementById("custCity")?.value || "",
+      pincode: document.getElementById("custPincode")?.value || "",
+      state: document.getElementById("custState")?.value || "",
+      paymentMethod: checkoutPaymentMethod
+    };
+    sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft));
+  } catch (e) {}
+}
+
+function restoreCheckoutDraft() {
+  try {
+    const raw = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+    if (!raw) return;
+    const draft = JSON.parse(raw);
+    if (draft.name && document.getElementById("custName")) document.getElementById("custName").value = draft.name;
+    if (draft.phone && document.getElementById("custPhone")) document.getElementById("custPhone").value = draft.phone;
+    if (draft.email && document.getElementById("custEmail")) document.getElementById("custEmail").value = draft.email;
+    if (draft.address && document.getElementById("custAddress")) document.getElementById("custAddress").value = draft.address;
+    if (draft.city && document.getElementById("custCity")) document.getElementById("custCity").value = draft.city;
+    if (draft.pincode && document.getElementById("custPincode")) document.getElementById("custPincode").value = draft.pincode;
+    if (draft.state && document.getElementById("custState")) document.getElementById("custState").value = draft.state;
+  } catch (e) {}
 }
 
 function renderCheckout() {
@@ -9731,10 +9857,20 @@ function renderCheckout() {
       </div>
     </div>
   `;
+
+  _placingOrder = false;
+  restoreCheckoutDraft();
+  const formEl = document.getElementById("checkoutForm");
+  if (formEl) {
+    formEl.addEventListener("input", saveCheckoutDraft);
+  }
 }
+
+let _placingOrder = false;
 
 async function handlePlaceOrder(e) {
   e.preventDefault();
+  if (_placingOrder) return;
   const name = document.getElementById("custName").value.trim();
   const phone = document.getElementById("custPhone").value.trim();
   const emailInput = document.getElementById("custEmail");
@@ -9756,6 +9892,8 @@ async function handlePlaceOrder(e) {
     return;
   }
 
+  saveCheckoutDraft();
+
   // Validate cart against backend database before initiating order
   const validation = await syncAndValidateCart(true);
   const cart = validation.cart;
@@ -9763,6 +9901,7 @@ async function handlePlaceOrder(e) {
     return;
   }
 
+  _placingOrder = true;
   const btn = document.getElementById("placeOrderBtn");
   const originalBtnText = btn ? btn.innerHTML : "PROCEED TO PAY";
   if (btn) {
@@ -9772,6 +9911,7 @@ async function handlePlaceOrder(e) {
   }
 
   function resetBtn() {
+    _placingOrder = false;
     if (btn) {
       btn.disabled = false;
       btn.innerHTML = originalBtnText;
@@ -9783,7 +9923,8 @@ async function handlePlaceOrder(e) {
 
   try {
     showToast("Creating secure order on server...");
-    const orderRes = await fetch("/api/create-order", {
+    const sdkReadyPromise = ensureRazorpaySDK(12000);
+    const orderRes = await fetchWithTimeout("/api/create-order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -9792,7 +9933,7 @@ async function handlePlaceOrder(e) {
         payment_method: checkoutPaymentMethod,
         session_id: getSessionId()
       })
-    });
+    }, 20000);
 
     const orderData = await orderRes.json();
 
@@ -9807,8 +9948,9 @@ async function handlePlaceOrder(e) {
       return;
     }
 
+    await sdkReadyPromise;
     if (typeof Razorpay === "undefined") {
-      showToast("Razorpay SDK not loaded. Please check your internet connection.");
+      showToast("Razorpay SDK failed to load. Please check your internet connection and try again.");
       resetBtn();
       return;
     }
@@ -9859,6 +10001,7 @@ async function handlePlaceOrder(e) {
                     currency: 'INR'
                   });
                 }
+                try { sessionStorage.removeItem(CHECKOUT_DRAFT_KEY); } catch (e) {}
                 localStorage.removeItem(CART_STORAGE_KEY);
                 updateCartBadges();
                 await fetchProductsFromDB();
@@ -9888,7 +10031,7 @@ async function handlePlaceOrder(e) {
         }
         showToast("Verifying payment signature with server...");
         try {
-          const verifyRes = await fetch("/api/verify-payment", {
+          const verifyRes = await fetchWithTimeout("/api/verify-payment", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -9905,7 +10048,7 @@ async function handlePlaceOrder(e) {
               advance_amount: orderData.advance_amount,
               remaining_amount: orderData.remaining_amount
             })
-          });
+          }, 25000);
 
           const verifyData = await verifyRes.json();
 
@@ -9918,6 +10061,7 @@ async function handlePlaceOrder(e) {
                 currency: 'INR'
               });
             }
+            try { sessionStorage.removeItem(CHECKOUT_DRAFT_KEY); } catch (e) {}
             localStorage.removeItem(CART_STORAGE_KEY);
             updateCartBadges();
             await fetchProductsFromDB();
@@ -10319,7 +10463,7 @@ function openModal(p) {
   const thumbs = imgs.length > 1
     ? `<div class="modal-thumbs">${imgs.map((img, i) =>
         `<button type="button" data-idx="${i}" aria-label="View photo ${i + 1}">
-           <img src="${img}" class="${i === 0 ? 'active' : ''}" alt="${escapeHtml(p.name)} photo ${i + 1}">
+           <img src="${optImgUrl(img)}" data-fallback-src="${escapeHtml(img)}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" class="${i === 0 ? 'active' : ''}" alt="${escapeHtml(p.name)} photo ${i + 1}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">
          </button>`
       ).join("")}</div>`
     : "";
@@ -10332,7 +10476,7 @@ function openModal(p) {
 
   modalEl.innerHTML = `
     <div class="modal-close"><button id="closeBtn" aria-label="Close product details">Close ✕</button></div>
-    <img class="modal-img" id="modalMainImg" src="${imgs[0]}" alt="${escapeHtml(p.name)}">
+    <img class="modal-img" id="modalMainImg" src="${optImgUrl(imgs[0])}" data-fallback-src="${escapeHtml(imgs[0])}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="${escapeHtml(p.name)}" decoding="async">
     ${thumbs}
     <div class="modal-body">
       <div class="modal-id mono">${escapeHtml(p.id)}</div>
@@ -10360,7 +10504,10 @@ function openModal(p) {
     modalEl.querySelectorAll(".modal-thumbs button").forEach(btn => {
       btn.onclick = () => {
         const idx = btn.dataset.idx;
-        document.getElementById("modalMainImg").src = imgs[idx];
+        const mainImg = document.getElementById("modalMainImg");
+        mainImg.dataset.fb = "";
+        mainImg.dataset.fallbackSrc = imgs[idx];
+        mainImg.src = optImgUrl(imgs[idx]);
         modalEl.querySelectorAll(".modal-thumbs img").forEach(t => t.classList.remove("active"));
         btn.querySelector("img").classList.add("active");
       };
@@ -10499,6 +10646,8 @@ function handleInitialRoute() {
     renderTab('INFO');
   } else if (hash === 'reviews') {
     goToReviews();
+  } else if (hash === 'checkout') {
+    startCheckout();
   } else {
     renderTab("HOME");
   }
@@ -10518,6 +10667,10 @@ window.addEventListener("hashchange", () => {
     if (currentTab !== 'ARCHIVE') renderTab('ARCHIVE');
   } else if (hash === 'info' || hash === 'guide' || hash === 'sizing') {
     if (currentTab !== 'INFO') renderTab('INFO');
+  } else if (hash === 'reviews') {
+    if (currentTab !== 'REVIEWS') goToReviews();
+  } else if (hash === 'checkout') {
+    if (currentTab !== 'CHECKOUT') startCheckout();
   } else if (hash === '' || hash === 'home') {
     if (currentTab !== 'HOME') renderTab('HOME');
   }
@@ -10533,7 +10686,7 @@ async function fetchProductsFromDB(force = false) {
 
   _fetchingProductsPromise = (async () => {
     try {
-      const res = await fetch("/api/products");
+      const res = await fetchWithTimeout("/api/products", {}, 15000);
     if (!res.ok) return;
     const data = await res.json();
     if (!data.success || !Array.isArray(data.products)) return;
@@ -10642,10 +10795,14 @@ async function fetchProductsFromDB(force = false) {
   return _fetchingProductsPromise;
 }
 
-// Initialize route based on URL and load database catalogue
+// Initialize route based on URL and load database catalogue cleanly after first paint
 handleInitialRoute();
 updateCartBadges();
-fetchProductsFromDB();
+if (typeof requestAnimationFrame === 'function') {
+  requestAnimationFrame(() => setTimeout(fetchProductsFromDB, 50));
+} else {
+  setTimeout(fetchProductsFromDB, 50);
+}
 
 </script>
 

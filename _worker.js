@@ -28,16 +28,89 @@ function isJacketsDropLocked() {
 
 
 // Helper: JSON response with CORS headers
-function jsonResponse(data, status = 200) {
+function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key',
+      ...extraHeaders
     }
   });
+}
+
+// Helper: Verify Razorpay HMAC-SHA256 signature (generic payload string)
+async function verifyHmacSha256Hex(payloadStr, expectedHex, secret) {
+  if (!payloadStr || !expectedHex || !secret) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signatureBytes = await crypto.subtle.sign('HMAC', key, enc.encode(payloadStr));
+  const generatedHex = Array.from(new Uint8Array(signatureBytes))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+  return generatedHex.toLowerCase() === expectedHex.toLowerCase();
+}
+
+// Helper: Verify Razorpay payment directly against Razorpay REST API
+async function verifyPaymentWithRazorpayApi(orderId, paymentId, env) {
+  const key_id = env.RAZORPAY_KEY_ID;
+  const key_secret = env.RAZORPAY_KEY_SECRET;
+  if (!key_id || !key_secret || !paymentId) return false;
+  try {
+    const rzpCheck = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}`, {
+      headers: { 'Authorization': 'Basic ' + btoa(key_id + ':' + key_secret) }
+    });
+    if (!rzpCheck.ok) return false;
+    const paymentObj = await rzpCheck.json();
+    return Boolean(
+      paymentObj &&
+      (!orderId || paymentObj.order_id === orderId) &&
+      (paymentObj.status === 'captured' || paymentObj.status === 'authorized')
+    );
+  } catch (err) {
+    console.error('[Razorpay Direct Verification Error]:', err.message || err);
+    return false;
+  }
+}
+
+// Helper: Deduplicate 1-of-1 cart items by uppercase ID
+function deduplicateCartItems(items) {
+  const seen = new Set();
+  const deduped = [];
+  for (const item of items) {
+    const rawId = typeof item === 'string' ? item : item?.id;
+    const id = String(rawId || '').trim();
+    if (!id) continue;
+    const key = id.toUpperCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(typeof item === 'string' ? { id } : { ...item, id });
+  }
+  return deduped;
+}
+
+// Helper: Batched authoritative D1 product lookup for cart & order totals
+async function fetchAuthoritativeProductsMap(db, items) {
+  const map = new Map();
+  if (!db || !items.length) return map;
+  const ids = items.map(i => i.id);
+  const placeholders = ids.map(() => '?').join(',');
+  const { results } = await db.prepare(
+    `SELECT id, product_name, category, price, numeric_price, status FROM products WHERE id IN (${placeholders}) COLLATE NOCASE`
+  ).bind(...ids).all();
+  for (const row of (results || [])) {
+    map.set(String(row.id).toUpperCase(), row);
+  }
+  return map;
 }
 
 // Helper: Verify Admin Authorization Header
@@ -48,22 +121,10 @@ function verifyAdminAuth(request, env) {
   return !!(adminKey && adminKey === expectedKey);
 }
 
-// Helper: Verify Razorpay HMAC-SHA256 signature on Cloudflare Edge Runtime
+// Helper: Verify Razorpay Payment Signature
 async function verifyRazorpaySignature(orderId, paymentId, signature, secret) {
   if (!orderId || !paymentId || !signature || !secret) return false;
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const data = enc.encode(`${orderId}|${paymentId}`);
-  const signatureBytes = await crypto.subtle.sign('HMAC', key, data);
-  const hashArray = Array.from(new Uint8Array(signatureBytes));
-  const generatedSignature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  return generatedSignature.toLowerCase() === signature.toLowerCase();
+  return verifyHmacSha256Hex(`${orderId}|${paymentId}`, signature, secret);
 }
 
 // Helper: Purge expired active reservations in D1
@@ -164,8 +225,20 @@ export default {
         status: 204,
         headers: {
           'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type'
+          'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key'
+        }
+      });
+    }
+
+    // Inline SVG favicon handler to prevent browser /favicon.ico 404 console errors
+    if (request.method === 'GET' && pathname === '/favicon.ico') {
+      const svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#080808"/><text x="32" y="45" text-anchor="middle" font-family="Arial Black,sans-serif" font-weight="900" font-size="36" fill="#ffffff">Z</text></svg>';
+      return new Response(svgIcon, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/svg+xml',
+          'Cache-Control': 'public, max-age=604800'
         }
       });
     }
@@ -614,6 +687,9 @@ export default {
     // Fetches confirmed orders from D1 database
     // =========================================================================
     if (request.method === 'GET' && pathname === '/api/orders') {
+      if (!verifyAdminAuth(request, env)) {
+        return jsonResponse({ success: false, error: 'Unauthorized: Invalid admin key' }, 401);
+      }
       if (!env.DB) {
         return jsonResponse({ error: 'Cloudflare D1 Database binding is not configured.' }, 500);
       }
@@ -661,8 +737,11 @@ export default {
         const soldItems = [];
 
         if (env.DB) {
-          for (const item of items) {
-            const itemId = typeof item === 'string' ? item : item.id;
+          const uniqueItems = deduplicateCartItems(items);
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, uniqueItems);
+
+          for (const item of uniqueItems) {
+            const itemId = item.id;
 
             // Scheduled 8 Rare Hoodies drop lock enforcement
             if (isRareHoodiesLocked() && RARE_HOODIES_PRODUCT_IDS.has(itemId)) {
@@ -694,9 +773,7 @@ export default {
               continue;
             }
 
-            const product = await env.DB.prepare('SELECT id, product_name, status, numeric_price, price FROM products WHERE id = ?')
-              .bind(itemId)
-              .first();
+            const product = dbProducts.get(itemId.toUpperCase());
 
             if (!product || product.status !== 'AVAILABLE') {
               soldItems.push(itemId);
@@ -711,7 +788,7 @@ export default {
               });
             } else {
               validatedItems.push({
-                id: itemId,
+                id: product.id,
                 name: product.product_name,
                 status: 'AVAILABLE',
                 numeric_price: product.numeric_price,
@@ -757,9 +834,17 @@ export default {
           return jsonResponse({ error: 'Invalid or empty items list' }, 400);
         }
 
-        // Check availability in Cloudflare D1
+        const uniqueItems = deduplicateCartItems(items);
+        if (uniqueItems.length === 0) {
+          return jsonResponse({ error: 'No valid product IDs provided' }, 400);
+        }
+
+        // Batched availability + authoritative price verification from Cloudflare D1
+        let calculatedSubtotalRupees = 0;
+        const authoritativeItems = [];
         if (env.DB) {
-          for (const item of items) {
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, uniqueItems);
+          for (const item of uniqueItems) {
             if (isRareHoodiesLocked() && RARE_HOODIES_PRODUCT_IDS.has(item.id)) {
               return jsonResponse({
                 error: '8 Rare Hoodies drop unlocks at 5:40 PM IST on Friday, 16 October 2026. This item is not yet released.',
@@ -776,9 +861,7 @@ export default {
               }, 400);
             }
 
-            const product = await env.DB.prepare('SELECT id, product_name, status, numeric_price FROM products WHERE id = ?')
-              .bind(item.id)
-              .first();
+            const product = dbProducts.get(item.id.toUpperCase());
 
             if (!product || product.status !== 'AVAILABLE') {
               return jsonResponse({
@@ -788,33 +871,23 @@ export default {
                 sold_out_product_name: product?.product_name || item.id
               }, 400);
             }
-          }
-        }
 
-        // Calculate subtotal amount securely from database
-        let calculatedSubtotalRupees = 0;
-        for (const item of items) {
-          let price = 0;
-          if (env.DB) {
-            const product = await env.DB.prepare('SELECT numeric_price FROM products WHERE id = ?')
-              .bind(item.id)
-              .first();
-            if (product && typeof product.numeric_price === 'number') {
-              price = product.numeric_price;
+            if (typeof product.numeric_price !== 'number' || product.numeric_price <= 0) {
+              return jsonResponse({ error: 'Invalid price for item: ' + product.id }, 400);
             }
-          }
-          if (!price && typeof item.price === 'number' && item.price > 0) {
-            price = item.price;
-          } else if (!price && typeof item.price === 'string') {
-            const parsed = parseFloat(item.price.replace(/[^0-9.]/g, ''));
-            if (!isNaN(parsed) && parsed > 0) price = parsed;
-          }
 
-          if (price <= 0) {
-            return jsonResponse({ error: 'Invalid price for item: ' + (item.id || 'Unknown') }, 400);
+            calculatedSubtotalRupees += product.numeric_price;
+            authoritativeItems.push({
+              ...item,
+              id: product.id,
+              name: product.product_name,
+              category: product.category,
+              price: product.price,
+              numericPrice: product.numeric_price
+            });
           }
-
-          calculatedSubtotalRupees += price;
+        } else {
+          return jsonResponse({ error: 'Database binding unavailable for order pricing' }, 500);
         }
 
         const paymentMethod = data.payment_method === 'cod' ? 'cod' : 'online';
@@ -858,8 +931,8 @@ export default {
             notes: {
               session_id: sessionId || '',
               payment_method: paymentMethod,
-              product_ids: items.map(i => i.id || i).join(','),
-              product_names: items.map(i => (i.name || i.id || '').slice(0, 30)).join(', ').slice(0, 100),
+              product_ids: authoritativeItems.map(i => i.id).join(','),
+              product_names: authoritativeItems.map(i => (i.name || i.id || '').slice(0, 30)).join(', ').slice(0, 100),
               product_subtotal: '₹' + calculatedSubtotalRupees,
               shipping_charge: '₹' + shippingChargeRupees + (paymentMethod === 'cod' ? ' (COD Fee)' : ' (FREE)'),
               total_order_amount: '₹' + calculatedTotalRupees,
@@ -867,7 +940,7 @@ export default {
               remaining_cod_amount: '₹' + remainingAmountRupees,
               customer_name: (customer.name || '').slice(0, 40),
               customer_phone: (customer.phone || '').slice(0, 15),
-              items_count: items.length.toString()
+              items_count: authoritativeItems.length.toString()
             }
           })
         });
@@ -890,7 +963,7 @@ export default {
                 shipping_address, city, state, pincode, products, shipping_charge, total_amount,
                 payment_method, payment_status, order_status, razorpay_order_id,
                 advance_amount, remaining_amount, admin_email_sent, customer_email_sent, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, 0, 0, ?, ?)
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PROCESSING', ?, ?, ?, 0, 0, ?, ?)
             `).bind(
               pendingOrderId,
               pendingOrderNumber,
@@ -901,11 +974,11 @@ export default {
               customer.city || '',
               customer.state || '',
               customer.pincode || '',
-              JSON.stringify(items),
+              JSON.stringify(authoritativeItems),
               shippingChargeRupees,
               calculatedTotalRupees,
               paymentMethod.toUpperCase(),
-              paymentMethod === 'cod' ? 'PENDING_ADVANCE' : 'PENDING',
+              'PENDING',
               rzpOrder.id,
               advanceAmountRupees,
               remainingAmountRupees,
@@ -964,28 +1037,16 @@ export default {
         }
 
         // Direct Razorpay API verification fallback
-        const key_id = env.RAZORPAY_KEY_ID;
-        if (!isSignatureValid && key_id && key_secret) {
-          try {
-            const rzpCheck = await fetch(`https://api.razorpay.com/v1/payments/${razorpay_payment_id}`, {
-              headers: { 'Authorization': 'Basic ' + btoa(key_id + ':' + key_secret) }
-            });
-            if (rzpCheck.ok) {
-              const paymentObj = await rzpCheck.json();
-              if (paymentObj.order_id === razorpay_order_id && (paymentObj.status === 'captured' || paymentObj.status === 'authorized')) {
-                isSignatureValid = true;
-              }
-            }
-          } catch (rzpErr) {
-            console.error('[Razorpay Direct Verification Error]:', rzpErr);
-          }
+        if (!isSignatureValid) {
+          isSignatureValid = await verifyPaymentWithRazorpayApi(razorpay_order_id, razorpay_payment_id, env);
         }
 
         if (!isSignatureValid) {
           return jsonResponse({ success: false, error: 'Invalid payment signature. Verification failed.' }, 400);
         }
 
-        const items = data.items || [];
+        const rawItems = data.items || [];
+        const uniqueItems = deduplicateCartItems(rawItems);
         const customer = data.customer || {};
         const sessionId = data.session_id || data.sessionId || null;
         const customerEmail = (customer.email || '').trim();
@@ -1001,25 +1062,28 @@ export default {
         const paymentMethod = data.payment_method === 'cod' ? 'COD' : 'ONLINE';
         const paymentStatus = paymentMethod === 'COD' ? 'ADVANCE_PAID' : 'PAID';
 
-        // Calculate subtotal & shipping securely on backend
+        // Calculate subtotal & shipping securely using authoritative D1 product prices
         let subtotalAmount = 0;
-        for (const item of items) {
-          let price = 0;
-          if (env.DB) {
-            const product = await env.DB.prepare('SELECT numeric_price FROM products WHERE id = ?')
-              .bind(item.id)
-              .first();
-            if (product && typeof product.numeric_price === 'number') {
-              price = product.numeric_price;
+        const items = [];
+        if (env.DB) {
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, uniqueItems);
+          for (const item of uniqueItems) {
+            const product = dbProducts.get(item.id.toUpperCase());
+            if (!product || typeof product.numeric_price !== 'number' || product.numeric_price <= 0) {
+              return jsonResponse({ success: false, error: 'Invalid product or pricing data in verification: ' + item.id }, 400);
             }
+            subtotalAmount += product.numeric_price;
+            items.push({
+              ...item,
+              id: product.id,
+              name: product.product_name,
+              category: product.category,
+              price: product.price,
+              numericPrice: product.numeric_price
+            });
           }
-          if (!price && typeof item.price === 'number' && item.price > 0) {
-            price = item.price;
-          } else if (!price && typeof item.price === 'string') {
-            const parsed = parseFloat(item.price.replace(/[^0-9.]/g, ''));
-            if (!isNaN(parsed) && parsed > 0) price = parsed;
-          }
-          subtotalAmount += price;
+        } else {
+          return jsonResponse({ success: false, error: 'Database binding unavailable for order verification' }, 500);
         }
 
         const shippingCharge = paymentMethod === 'COD' ? 100 : 0;
@@ -1027,8 +1091,8 @@ export default {
         const advanceAmount = paymentMethod === 'COD' ? 199 : totalAmount;
         const remainingAmount = paymentMethod === 'COD' ? Math.max(0, totalAmount - 199) : 0;
         const now = new Date().toISOString();
-        const orderId = 'ORD_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-        const orderNumber = 'ZF-' + Date.now().toString().slice(-6);
+        let orderId = 'ORD_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        let orderNumber = 'ZF-' + Date.now().toString().slice(-6);
 
         if (env.DB) {
           // 1. Idempotency Check: if razorpay_payment_id has already been processed, return existing order
@@ -1126,48 +1190,62 @@ export default {
             } catch (resErr) {}
           }
 
-          // 3. Insert order into D1 orders table
-          try {
+          // 3. Promote existing PENDING row for razorpay_order_id or insert new CONFIRMED order
+          const existingPending = await env.DB.prepare(
+            "SELECT * FROM orders WHERE razorpay_order_id = ? LIMIT 1"
+          ).bind(razorpay_order_id).first().catch(() => null);
+
+          if (existingPending) {
+            orderId = existingPending.id;
+            orderNumber = existingPending.order_number || orderNumber;
             await env.DB.prepare(`
-              INSERT INTO orders (
-                id, order_number, customer_name, customer_phone, customer_email,
-                shipping_address, city, state, pincode, products, shipping_charge, total_amount,
-                payment_method, payment_status, order_status, razorpay_order_id,
-                razorpay_payment_id, advance_amount, remaining_amount, admin_email_sent, customer_email_sent, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+              UPDATE orders SET
+                customer_name = ?,
+                customer_phone = ?,
+                customer_email = ?,
+                shipping_address = ?,
+                city = ?,
+                state = ?,
+                pincode = ?,
+                products = ?,
+                shipping_charge = ?,
+                total_amount = ?,
+                payment_method = ?,
+                payment_status = ?,
+                order_status = 'CONFIRMED',
+                razorpay_payment_id = ?,
+                advance_amount = ?,
+                remaining_amount = ?,
+                updated_at = ?
+              WHERE id = ?
             `).bind(
-              orderId,
-              orderNumber,
-              customer.name || 'Customer',
-              customer.phone || '',
-              customer.email || '',
-              customer.address || '',
-              customer.city || '',
-              customer.state || '',
-              customer.pincode || '',
+              customer.name || existingPending.customer_name || 'Customer',
+              customer.phone || existingPending.customer_phone || '',
+              customer.email || existingPending.customer_email || '',
+              customer.address || existingPending.shipping_address || '',
+              customer.city || existingPending.city || '',
+              customer.state || existingPending.state || '',
+              customer.pincode || existingPending.pincode || '',
               JSON.stringify(items),
               shippingCharge,
               totalAmount,
               paymentMethod,
               paymentStatus,
-              'CONFIRMED',
-              razorpay_order_id,
               razorpay_payment_id,
               advanceAmount,
               remainingAmount,
               now,
-              now
+              existingPending.id
             ).run();
-          } catch (insertErr) {
-            // Fallback if email tracking columns not yet in older table
+          } else {
             try {
               await env.DB.prepare(`
                 INSERT INTO orders (
                   id, order_number, customer_name, customer_phone, customer_email,
                   shipping_address, city, state, pincode, products, shipping_charge, total_amount,
                   payment_method, payment_status, order_status, razorpay_order_id,
-                  razorpay_payment_id, advance_amount, remaining_amount, admin_email_sent, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                  razorpay_payment_id, advance_amount, remaining_amount, admin_email_sent, customer_email_sent, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
               `).bind(
                 orderId,
                 orderNumber,
@@ -1191,7 +1269,7 @@ export default {
                 now,
                 now
               ).run();
-            } catch (fbErr) {
+            } catch (insertErr) {
               await env.DB.prepare(`
                 INSERT INTO orders (
                   id, order_number, customer_name, customer_phone, customer_email,
@@ -1315,7 +1393,7 @@ export default {
         // Check if order is already confirmed in D1
         if (env.DB) {
           const existing = await env.DB.prepare(
-            "SELECT * FROM orders WHERE razorpay_order_id = ? AND order_status = 'CONFIRMED'"
+            "SELECT * FROM orders WHERE razorpay_order_id = ? AND order_status = 'CONFIRMED' AND payment_status IN ('PAID', 'ADVANCE_PAID')"
           ).bind(razorpay_order_id).first();
           if (existing) {
             if (!existing.admin_email_sent) {
@@ -1355,23 +1433,23 @@ export default {
 
         // PAYMENT IS CAPTURED! Process order and mark SOLD_OUT immediately
         const now = new Date().toISOString();
-        const orderId = 'ORD_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-        const orderNumber = 'ZF-' + Date.now().toString().slice(-6);
-        const finalItems = items || [];
+        let orderId = 'ORD_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        let orderNumber = 'ZF-' + Date.now().toString().slice(-6);
+        const rawFinalItems = deduplicateCartItems(items || []);
         const finalCust = customer || {};
         const pMethod = payment_method === 'cod' ? 'COD' : 'ONLINE';
         const pStatus = pMethod === 'COD' ? 'ADVANCE_PAID' : 'PAID';
 
         let subtotalAmount = 0;
-        for (const item of finalItems) {
-          let price = 0;
-          if (env.DB) {
-            const product = await env.DB.prepare('SELECT numeric_price FROM products WHERE id = ?')
-              .bind(item.id).first();
-            if (product && typeof product.numeric_price === 'number') price = product.numeric_price;
+        const finalItems = [];
+        if (env.DB && rawFinalItems.length > 0) {
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, rawFinalItems);
+          for (const item of rawFinalItems) {
+            const product = dbProducts.get(item.id.toUpperCase());
+            const p = product?.numeric_price || 0;
+            subtotalAmount += p;
+            finalItems.push(product ? { ...item, id: product.id, name: product.product_name, category: product.category, price: product.price, numericPrice: p } : item);
           }
-          if (!price && item.numericPrice) price = item.numericPrice;
-          subtotalAmount += price;
         }
 
         const shippingCharge = pMethod === 'COD' ? 100 : 0;
@@ -1398,10 +1476,12 @@ export default {
 
           // 2. Insert or update order in D1
           const existingPending = await env.DB.prepare(
-            "SELECT id FROM orders WHERE razorpay_order_id = ?"
+            "SELECT * FROM orders WHERE razorpay_order_id = ?"
           ).bind(razorpay_order_id).first();
 
           if (existingPending) {
+            orderId = existingPending.id;
+            orderNumber = existingPending.order_number || orderNumber;
             await env.DB.prepare(`
               UPDATE orders SET
                 order_status = 'CONFIRMED',
@@ -1442,33 +1522,41 @@ export default {
             ).run();
           }
 
-          // 3. Send Mailjet admin notification email
+          // 3. Send Mailjet admin + customer notifications if not sent yet
           const orderPayload = {
             id: orderId,
             order_number: orderNumber,
-            customer_name: finalCust.name || 'Customer',
-            customer_phone: finalCust.phone || '',
-            customer_email: finalCust.email || '',
-            shipping_address: finalCust.address || '',
-            city: finalCust.city || '',
-            state: finalCust.state || '',
-            pincode: finalCust.pincode || '',
-            products: finalItems,
-            subtotal_amount: subtotalAmount,
-            shipping_charge: shippingCharge,
-            total_amount: totalAmount,
-            payment_method: pMethod,
+            customer_name: finalCust.name || existingPending?.customer_name || 'Customer',
+            customer_phone: finalCust.phone || existingPending?.customer_phone || '',
+            customer_email: finalCust.email || existingPending?.customer_email || '',
+            shipping_address: finalCust.address || existingPending?.shipping_address || '',
+            city: finalCust.city || existingPending?.city || '',
+            state: finalCust.state || existingPending?.state || '',
+            pincode: finalCust.pincode || existingPending?.pincode || '',
+            products: finalItems.length ? finalItems : (existingPending?.products ? JSON.parse(existingPending.products) : []),
+            subtotal_amount: subtotalAmount || Math.max(0, (existingPending?.total_amount || 0) - (existingPending?.shipping_charge || shippingCharge)),
+            shipping_charge: existingPending?.shipping_charge ?? shippingCharge,
+            total_amount: existingPending?.total_amount || totalAmount,
+            payment_method: existingPending?.payment_method || pMethod,
             payment_status: pStatus,
             order_status: 'CONFIRMED',
             razorpay_order_id: razorpay_order_id,
             razorpay_payment_id: successfulPayment.id,
-            advance_amount: advanceAmount,
-            remaining_amount: remainingAmount,
+            advance_amount: existingPending?.advance_amount ?? advanceAmount,
+            remaining_amount: existingPending?.remaining_amount ?? remainingAmount,
             created_at: now
           };
 
-          const targetOrderDbId = existingPending ? existingPending.id : orderId;
-          await dispatchAdminOrderEmailOnce(orderPayload, targetOrderDbId, env, 'check-order-status');
+          await dispatchAdminOrderEmailOnce(orderPayload, orderId, env, 'check-order-status');
+
+          if ((!existingPending || !existingPending.customer_email_sent) && orderPayload.customer_email && orderPayload.customer_email.includes('@')) {
+            try {
+              const custRes = await sendCustomerOrderConfirmation(orderPayload, env);
+              if (custRes && custRes.success) {
+                await env.DB.prepare("UPDATE orders SET customer_email_sent = 1, customer_email_sent_at = ? WHERE id = ?").bind(now, orderId).run().catch(() => {});
+              }
+            } catch (e) {}
+          }
         }
 
         return jsonResponse({
@@ -1485,17 +1573,36 @@ export default {
 
     // =========================================================================
     // API ROUTE: POST /api/razorpay-webhook and /api/webhook
-    // Asynchronous Razorpay webhook receiver for guaranteed order processing
+    // Authenticated Razorpay webhook receiver (HMAC signature + API fallback)
     // =========================================================================
     if (request.method === 'POST' && (pathname === '/api/razorpay-webhook' || pathname === '/api/webhook')) {
       try {
         const bodyText = await request.text();
+        const sigHeader = request.headers.get('X-Razorpay-Signature') || request.headers.get('x-razorpay-signature') || '';
+        const webhookSecret = (env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+
+        let signatureVerified = false;
+        if (webhookSecret) {
+          signatureVerified = await verifyHmacSha256Hex(bodyText, sigHeader, webhookSecret);
+          if (!signatureVerified) {
+            return jsonResponse({ status: 'error', message: 'Invalid webhook signature' }, 401);
+          }
+        }
+
         const eventData = JSON.parse(bodyText);
 
         if (eventData.event === 'payment.captured' || eventData.event === 'order.paid') {
           const paymentEntity = eventData.payload?.payment?.entity || {};
           const razorpay_order_id = paymentEntity.order_id;
           const razorpay_payment_id = paymentEntity.id;
+
+          // If RAZORPAY_WEBHOOK_SECRET isn't configured, verify payment authenticity via Razorpay REST API
+          if (!signatureVerified) {
+            const apiVerified = await verifyPaymentWithRazorpayApi(razorpay_order_id, razorpay_payment_id, env);
+            if (!apiVerified) {
+              return jsonResponse({ status: 'error', message: 'Unverified webhook payment event' }, 401);
+            }
+          }
 
           if (razorpay_order_id && env.DB) {
             const now = new Date().toISOString();
@@ -1504,41 +1611,62 @@ export default {
             ).bind(razorpay_order_id).first();
 
             if (existing) {
-              // 1. Mark products SOLD_OUT
               let pList = [];
               try {
                 pList = typeof existing.products === 'string' ? JSON.parse(existing.products) : (existing.products || []);
               } catch (e) {}
 
-              for (const p of pList) {
-                const pid = p.id || p;
-                if (pid) {
-                  try {
-                    await env.DB.prepare(
-                      "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
-                    ).bind(now, now, pid).run();
-                  } catch (e) {}
+              const wasAlreadyConfirmed = existing.order_status === 'CONFIRMED' && existing.razorpay_payment_id === razorpay_payment_id;
+              const resolvedMethod = (existing.payment_method || 'ONLINE').toUpperCase();
+              const resolvedPaymentStatus = resolvedMethod === 'COD' ? 'ADVANCE_PAID' : 'PAID';
+
+              if (!wasAlreadyConfirmed) {
+                for (const p of pList) {
+                  const pid = p.id || p;
+                  if (pid) {
+                    try {
+                      await env.DB.prepare(
+                        "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
+                      ).bind(now, now, pid).run();
+                    } catch (e) {}
+                  }
                 }
+
+                await env.DB.prepare(`
+                  UPDATE orders SET
+                    order_status = 'CONFIRMED',
+                    payment_status = ?,
+                    razorpay_payment_id = ?,
+                    updated_at = ?
+                  WHERE id = ?
+                `).bind(resolvedPaymentStatus, razorpay_payment_id, now, existing.id).run();
               }
 
-              // 2. Mark order confirmed
-              await env.DB.prepare(`
-                UPDATE orders SET
-                  order_status = 'CONFIRMED',
-                  payment_status = 'PAID',
-                  razorpay_payment_id = ?,
-                  updated_at = ?
-                WHERE id = ?
-              `).bind(razorpay_payment_id, now, existing.id).run();
+              const subtotalVal = Math.max(0, (existing.total_amount || 0) - (existing.shipping_charge || 0));
+              const orderPayload = {
+                ...existing,
+                products: pList,
+                subtotal_amount: subtotalVal,
+                payment_status: resolvedPaymentStatus,
+                order_status: 'CONFIRMED',
+                razorpay_payment_id
+              };
 
-              // 3. Send admin notification email if not yet sent
               if (!existing.admin_email_sent) {
-                await dispatchAdminOrderEmailOnce({
-                  ...existing,
-                  products: pList,
-                  order_status: 'CONFIRMED',
-                  razorpay_payment_id
-                }, existing.id, env, 'razorpay-webhook');
+                await dispatchAdminOrderEmailOnce(orderPayload, existing.id, env, 'razorpay-webhook');
+              }
+
+              if (!existing.customer_email_sent && existing.customer_email && existing.customer_email.includes('@')) {
+                try {
+                  const custRes = await sendCustomerOrderConfirmation(orderPayload, env);
+                  if (custRes && custRes.success) {
+                    await env.DB.prepare("UPDATE orders SET customer_email_sent = 1, customer_email_sent_at = ? WHERE id = ?").bind(now, existing.id).run().catch(() => {});
+                  }
+                } catch (e) {}
+              }
+
+              if (wasAlreadyConfirmed) {
+                return jsonResponse({ status: 'ok', idempotent: true });
               }
             }
           }
@@ -1577,7 +1705,17 @@ export default {
     }
 
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      if (assetRes.ok && pathname.startsWith('/images/')) {
+        const headers = new Headers(assetRes.headers);
+        headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000');
+        return new Response(assetRes.body, {
+          status: assetRes.status,
+          statusText: assetRes.statusText,
+          headers
+        });
+      }
+      return assetRes;
     }
 
     return new Response('404 Not Found', { status: 404 });

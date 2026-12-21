@@ -72,15 +72,22 @@ const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(req.url, 'http://' + req.headers.host);
   const pathname = parsedUrl.pathname;
 
-  // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
-    });
-    return res.end();
-  }
+    // Handle /favicon.ico cleanly
+    if (req.method === 'GET' && pathname === '/favicon.ico') {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#080808"/><text x="32" y="45" text-anchor="middle" font-family="Arial Black,sans-serif" font-weight="900" font-size="36" fill="#ffffff">Z</text></svg>';
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=604800' });
+      return res.end(svg);
+    }
+
+    // Handle CORS preflight
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key'
+      });
+      return res.end();
+    }
 
   // Helper: Verify Admin Authorization
   function verifyAdminAuth(request) {
@@ -219,10 +226,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   // -------------------------------------------------------------------------
-  // API ROUTE: GET /api/orders
+  // API ROUTE: GET /api/orders (ADMIN PROTECTED)
   // Fetches confirmed orders from database
   // -------------------------------------------------------------------------
   if (req.method === 'GET' && pathname === '/api/orders') {
+    if (!verifyAdminAuth(req)) {
+      return sendJSON(res, 401, { success: false, error: 'Unauthorized: Invalid admin key' });
+    }
     try {
       const orders = db.getAllOrders();
       return sendJSON(res, 200, {
