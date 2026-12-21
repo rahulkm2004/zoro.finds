@@ -4352,11 +4352,20 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
 .hero-cover-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  grid-template-areas:
+    "jackets pants"
+    "hoodies premium";
   gap: 12px;
   width: 100%;
   max-width: 400px;
   margin-top: 4px;
 }
+
+.hero-cover-btn-jackets { grid-area: jackets; }
+.hero-cover-btn-pants { grid-area: pants; }
+.hero-cover-btn-hoodies { grid-area: hoodies; }
+.hero-cover-btn-premium { grid-area: premium; }
 
 .hero-cover-btn {
   font-family: 'IBM Plex Mono', monospace;
@@ -4460,10 +4469,10 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   will-change: transform, opacity;
 }
 
-.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(1) { animation-delay: 0.32s; }
-.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(2) { animation-delay: 0.44s; }
-.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(3) { animation-delay: 0.56s; }
-.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn:nth-child(4) { animation-delay: 0.68s; }
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn-jackets { animation-delay: 0.32s; }
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn-pants { animation-delay: 0.44s; }
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn-hoodies { animation-delay: 0.56s; }
+.hero-cover-section.hero-intro-animate .hero-cover-actions .hero-cover-btn-premium { animation-delay: 0.68s; }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-cover-section.hero-intro-animate .hero-cover-title,
@@ -4569,6 +4578,10 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   .hero-cover-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(2, auto);
+    grid-template-areas:
+      "jackets pants"
+      "hoodies premium";
     gap: 10px;
     width: 100%;
     margin-top: 4px;
@@ -4821,6 +4834,56 @@ const CONFIG = {
 };
 
 let PREMIUM = [
+  { id: "ZF-130", name: "Alpha Industries Apollo NASA Multi-Patch Reversible MA-1 Bomber Jacket — Jet Black & Crimson", price: "₹4,999", numericPrice: 4999,
+    images: [
+          "images/zf130-1.jpg",
+          "images/zf130-2.jpg",
+          "images/zf130-3.jpg",
+          "images/zf130-4.jpg",
+          "images/zf130-5.jpg",
+          "images/zf130-6.jpg",
+          "images/zf130-7.jpg",
+          "images/zf130-8.jpg",
+          "images/zf130-9.jpg"
+    ],
+    sizes: ["L"], displaySize: "L", size: "L", measurements: { chest: "48\"", length: "26\"" }, condition: "9/10",
+    description: "Authentic Alpha Industries Inc. U.S.A. Apollo NASA MA-1 flight bomber jacket in jet black nylon with a signature reversible crimson red lining. Features embroidered Apollo 11 Eagle moon crest and blue NASA Meatball chest patches, U.S. flag sleeve patch above the zip utility pocket with woven red Alpha Industries ribbon, embossed ALPHA zipper pull, rib-knit trims, and a circular multi-mission Apollo NASA back emblem surrounded by 14 embroidered Apollo mission patches. 1-of-1 authentic collector piece.", status: "available" },
+
+  { id: "ZF-131", name: "Polo by Ralph Lauren Vintage Bi-Swing Windbreaker Harrington Jacket — Stone Khaki & Navy Check", price: "₹5,999", numericPrice: 5999,
+    images: [
+          "images/zf131-1.jpg",
+          "images/zf131-2.jpg",
+          "images/zf131-3.jpg",
+          "images/zf131-4.jpg",
+          "images/zf131-5.jpg",
+          "images/zf131-6.jpg",
+          "images/zf131-7.jpg",
+          "images/zf131-8.jpg",
+          "images/zf131-9.jpg",
+          "images/zf131-10.jpg",
+          "images/zf131-11.jpg",
+          "images/zf131-12.jpg"
+    ],
+    sizes: ["L"], displaySize: "L (Authentic RL sizing S)", size: "L (Authentic RL sizing S)", measurements: { chest: "46\"", length: "25\"" }, condition: "9/10",
+    description: "Authentic Polo by Ralph Lauren vintage bi-swing Harrington windbreaker jacket in timeless stone khaki shell lined with classic navy windowpane check 100% cotton body lining. Detailed with embroidered dark navy Polo Pony chest crest, buttoned throat-latch collar with contrast navy undercollar, POLO-engraved metal zipper pull, slanted welt pockets, adjustable button waist tabs, and elasticized cuffs and hem. Sized L per ZORO.FINDS measurements (Chest 46\", Length 25\"); authentic Polo Ralph Lauren tag reads S. 1-of-1 authentic vintage piece.", status: "available" },
+
+  { id: "ZF-132", name: "Polo by Ralph Lauren Big Pony Coastal Hooded Windbreaker — Sunburst Yellow & Navy", price: "₹2,499", numericPrice: 2499,
+    images: [
+          "images/zf132-1.jpg",
+          "images/zf132-2.jpg",
+          "images/zf132-3.jpg",
+          "images/zf132-4.jpg",
+          "images/zf132-5.jpg",
+          "images/zf132-6.jpg",
+          "images/zf132-7.jpg",
+          "images/zf132-8.jpg",
+          "images/zf132-9.jpg",
+          "images/zf132-10.jpg",
+          "images/zf132-11.jpg"
+    ],
+    sizes: ["XL"], displaySize: "XL", size: "XL", measurements: { chest: "48\"", length: "27\"" }, condition: "9/10",
+    description: "Authentic Polo by Ralph Lauren coastal hooded windbreaker crafted from crisp cotton-nylon shell (75% Cotton / 25% Nylon) in vibrant sunburst yellow. Features oversized navy embroidered Big Pony crest on the chest, \"RL\"-engraved metal aglets on braided navy-white hood drawcords, POLO-stamped front zip hardware, utility sleeve flap pocket, breathable back yoke vent, and vintage \"Polo RALPH LAUREN Swimwear\" woven palm patch above the elasticized hem. Tagged XL. 1-of-1 authentic vintage piece.", status: "available" },
+
   { id: "ZF-127", name: "Puma x Scuderia Ferrari Official Licensed Hooded Windbreaker — Jet Black & Rosso Red", price: "₹1,599", originalPrice: "₹3,299", numericPrice: 1599,
     images: [
           "images/zf127-1.jpg",
@@ -8787,11 +8850,14 @@ function updateLandingHeroCounts() {
     const activeJackets = PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length;
     const activePremium = PREMIUM.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
     const activePants = PANTS.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
-    const btns = heroSection.querySelectorAll(".hero-cover-actions .hero-cover-btn");
-    if (btns[0]) btns[0].innerHTML = `SHOP HOODIES <span class="count">(${activeHoodies})</span>`;
-    if (btns[1]) btns[1].innerHTML = `SHOP JACKETS <span class="count">(${activeJackets})</span>`;
-    if (btns[2]) btns[2].innerHTML = `SHOP PREMIUM${activePremium > 0 ? ` <span class="count">(${activePremium})</span>` : ''}`;
-    if (btns[3]) btns[3].innerHTML = `SHOP PANTS${activePants > 0 ? ` <span class="count">(${activePants})</span>` : ''}`;
+    const jacketsBtn = heroSection.querySelector(".hero-cover-actions .hero-cover-btn-jackets");
+    const pantsBtn = heroSection.querySelector(".hero-cover-actions .hero-cover-btn-pants");
+    const hoodiesBtn = heroSection.querySelector(".hero-cover-actions .hero-cover-btn-hoodies");
+    const premiumBtn = heroSection.querySelector(".hero-cover-actions .hero-cover-btn-premium");
+    if (jacketsBtn) jacketsBtn.innerHTML = `SHOP JACKETS <span class="count">(${activeJackets})</span>`;
+    if (pantsBtn) pantsBtn.innerHTML = `SHOP PANTS${activePants > 0 ? ` <span class="count">(${activePants})</span>` : ''}`;
+    if (hoodiesBtn) hoodiesBtn.innerHTML = `SHOP HOODIES <span class="count">(${activeHoodies})</span>`;
+    if (premiumBtn) premiumBtn.innerHTML = `SHOP PREMIUM${activePremium > 0 ? ` <span class="count">(${activePremium})</span>` : ''}`;
 }
 
 function renderLandingPage() {
@@ -8829,10 +8895,10 @@ function renderLandingPage() {
                     <div class="hero-cover-copy">
                         <h1 class="hero-cover-title">ZORO.FINDS</h1>
                         <div class="hero-cover-actions">
-                            <button type="button" class="hero-cover-btn hero-cover-btn-primary" onclick="goToCollection('HOODIES')">SHOP HOODIES <span class="count">(${activeHoodies})</span></button>
-                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('JACKETS')">SHOP JACKETS <span class="count">(${activeJackets})</span></button>
-                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('PREMIUM')">SHOP PREMIUM${activePremium > 0 ? ` <span class="count">(${activePremium})</span>` : ''}</button>
-                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary" onclick="goToCollection('PANTS')">SHOP PANTS${activePants > 0 ? ` <span class="count">(${activePants})</span>` : ''}</button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-primary hero-cover-btn-jackets" onclick="goToCollection('JACKETS')">SHOP JACKETS <span class="count">(${activeJackets})</span></button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-primary hero-cover-btn-pants" onclick="goToCollection('PANTS')">SHOP PANTS${activePants > 0 ? ` <span class="count">(${activePants})</span>` : ''}</button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary hero-cover-btn-hoodies" onclick="goToCollection('HOODIES')">SHOP HOODIES <span class="count">(${activeHoodies})</span></button>
+                            <button type="button" class="hero-cover-btn hero-cover-btn-secondary hero-cover-btn-premium" onclick="goToCollection('PREMIUM')">SHOP PREMIUM${activePremium > 0 ? ` <span class="count">(${activePremium})</span>` : ''}</button>
                         </div>
                         <div class="hero-editorial-meta" aria-hidden="true">
                             <span>1 OF 1 PIECES</span>

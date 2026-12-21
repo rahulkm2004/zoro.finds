@@ -45,19 +45,19 @@
     "name": "Gentle Fawn Layered Hooded Boxy Crop Jacket — Olive Taupe & Oatmeal",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "sold"
+    "status": "available""status": "sold"
   },
   "ZF-127": {
     "name": "Puma x Scuderia Ferrari Official Licensed Hooded Windbreaker — Jet Black & Rosso Red",
     "price": "₹1,599",
     "numericPrice": 1599,
-    "status": "sold"
+    "status": "available""status": "sold"
   },
   "ZF-128": {
     "name": "Scuderia Ferrari Official Fleece-Lined Motorsport Shell Jacket — Corsa Rosso Red",
     "price": "₹1,899",
     "numericPrice": 1899,
-    "status": "sold"
+    "status": "available""status": "sold"
   },
   "ZF-129": {
     "name": "Vintage Apex One NFL Minnesota Vikings Lightweight Windbreaker — Gold & Royal Purple",
@@ -69,7 +69,7 @@
     "name": "Li-Ning Beijing Sports Colorblock Track Windbreaker — Midnight Navy, White & Tangerine",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "sold"
+    "status": "available""status": "sold"
   },
   "ZF-109": {
     "name": "Vintage Dunbrooke Pla-Jac USA Minnesota State Lottery Windbreaker — Teal & Optic White",
@@ -111,7 +111,7 @@
     "name": "CAMEL Outdoor Specialist CAMEL-TEX Weatherproof Hooded Shell Jacket — Charcoal & Black",
     "price": "₹1,099",
     "numericPrice": 1099,
-    "status": "sold"
+    "status": "available""status": "sold"
   },
   "ZF-116": {
     "name": "Spyder Core Technical Quarter-Zip Alpine Jacket — Optic White, Charcoal & Crimson",
@@ -251,6 +251,12 @@
     "numericPrice": 1099,
     "status": "sold"
   },
+  "ZH-107": {
+    "name": "Under Armour NFL Scouting Combine Technical Quarter-Zip Pullover — Midnight Navy & Heather Grey",
+    "price": "₹1,099",
+    "numericPrice": 1099,
+    "status": "available"
+  },
   "ZH-108": {
     "name": "Polo Ralph Lauren Vintage Heavyweight Waffle-Lined Fleece Hoodie — Washed Cranberry Crimson",
     "price": "₹1,399",
@@ -269,8 +275,20 @@
     "numericPrice": 1199,
     "status": "sold"
   },
+  "ZH-111": {
+    "name": "Nike Sportswear Vintage Arch Big Swoosh Raglan Pullover Hoodie — Heather Oatmeal Grey",
+    "price": "₹999",
+    "numericPrice": 999,
+    "status": "available"
+  },
   "ZH-112": {
     "name": "Calvin Klein Jeans Washed Monogram Boxy Cropped Raw-Hem Hoodie — Sunset Peach Coral",
+    "price": "₹1,099",
+    "numericPrice": 1099,
+    "status": "available"
+  },
+  "ZH-113": {
+    "name": "Under Armour Lightweight Washed Fleece Full-Zip Hoodie — Faded Charcoal Slate",
     "price": "₹1,099",
     "numericPrice": 1099,
     "status": "available"
@@ -279,7 +297,7 @@
     "name": "Vintage DryJoys by FootJoy Houndstooth Golf Windbreaker Harrington Jacket — Forest Green & Jet Black",
     "price": "₹1,099",
     "numericPrice": 1099,
-    "status": "sold"
+    "status": "available"
   },
   "ZF-086": {
     "name": "Vintage Eagle Trekking Technical Packable-Hood Mountain Parka Jacket — Lime Green & Pitch Black",
@@ -549,7 +567,7 @@
     "name": "Mishka NYC Bloodshot Eyeball Graphic Full-Zip Hoodie — Faded Charcoal",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "available"
+    "status": "sold"
   },
   "ZH-059": {
     "name": "Vintage Nike Gothic Arch Embroidered Center-Swoosh Pullover Hoodie — Heather Grey",
@@ -1065,7 +1083,7 @@
     "name": "Vintage Kappa 1967 Motorsport Track Jacket — White & Black",
     "price": "₹1,099",
     "numericPrice": 1099,
-    "status": "sold"
+    "status": "available""status": "sold"
   },
   "ZF-055": {
     "name": "Vintage Lacoste Sport Pinstripe Tennis Track Jacket — Crisp White & Navy",
@@ -1335,12 +1353,30 @@
     "name": "CLP Clothing 2-in-1 Reversible Technical Windbreaker Jacket — Shadow Camo & Midnight Navy",
     "price": "₹1,199",
     "numericPrice": 1199,
-    "status": "sold"
+    "status": "available"
   },
   "ZF-084": {
     "name": "Harmont & Blaine Italian Luxury Knit-Collar Windbreaker Harrington Jacket — Deep Slate Navy",
     "price": "₹1,199",
     "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-130": {
+    "name": "Alpha Industries Apollo NASA Multi-Patch Reversible MA-1 Bomber Jacket — Jet Black & Crimson",
+    "price": "₹4,999",
+    "numericPrice": 4999,
+    "status": "available"
+  },
+  "ZF-131": {
+    "name": "Polo by Ralph Lauren Vintage Bi-Swing Windbreaker Harrington Jacket — Stone Khaki & Navy Check",
+    "price": "₹5,999",
+    "numericPrice": 5999,
+    "status": "available"
+  },
+  "ZF-132": {
+    "name": "Polo by Ralph Lauren Big Pony Coastal Hooded Windbreaker — Sunburst Yellow & Navy",
+    "price": "₹2,499",
+    "numericPrice": 2499,
     "status": "available"
   }
 }
