@@ -1191,6 +1191,16 @@ body {
   transition: transform 0.6s var(--ease-out);
 }
 
+.card.is-zp002 .card-img-wrap {
+  background: #fefefe;
+}
+
+.card.is-zp002 .card-img-wrap img {
+  object-fit: contain;
+  object-position: center bottom;
+  background: #fefefe;
+}
+
 .card:hover .card-img-wrap img {
   transform: scale(1.05);
 }
@@ -1221,6 +1231,47 @@ body {
   padding: 4px 8px;
   border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.new-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  color: var(--black);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+}
+
+.modal-id-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.modal-id-row .modal-id {
+  margin-bottom: 0;
+}
+
+.modal-new-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  background: var(--offwhite);
+  color: var(--black);
+  border-radius: 2px;
 }
 
 .card-info {
@@ -5173,7 +5224,7 @@ let PANTS = [
     ],
     sizes: ["28", "30", "32", "34", "36"], displaySize: "28 - 36", size: "28 - 36",
     sizeStock: { "28": 2, "30": 2, "32": 2, "34": 2, "36": 2 },
-    measurements: {}, condition: "9/10",
+    measurements: {}, condition: "",
     description: "Heavy-drape baggy wide-leg denim washed in an earthy olive mud-tint over faded mid-indigo blue, creating a worn-in dusty cast down the front and back thighs. Cut with a relaxed rise and generous volume through the hip and thigh that stacks smoothly over sneakers toward a wide leg opening. Detailed with classic five-pocket construction, contrast stitch seams, curved back pockets, and subtle whiskers at the lap for an authentic early-2000s streetwear silhouette.", status: "available" },
 
   { id: "ZP-002", name: "Washed Onyx Charcoal Baggy Wide-Leg Denim — Vintage Black", price: "₹1,299", originalPrice: null, numericPrice: 1299,
@@ -5184,7 +5235,7 @@ let PANTS = [
     ],
     sizes: ["28", "30", "32", "34", "36"], displaySize: "28 - 36", size: "28 - 36",
     sizeStock: { "28": 3, "30": 3, "32": 3, "34": 3, "36": 3 },
-    measurements: {}, condition: "9/10",
+    measurements: {}, condition: "",
     description: "Wide-leg baggy black denim finished in an uneven onyx charcoal wash with faded grey highlights down the thighs, knees, and seat. Built with a relaxed seat, straight-dropping wide legs, and a clean unstructured drape that pools lightly over footwear at the cuff. Finished with tonal topstitching, five-pocket layout, belt-looped waistband, and clean rear patch pockets for a versatile everyday streetwear staple.", status: "available" }
 ];
 
@@ -9716,10 +9767,11 @@ function renderCatalogueView(items) {
 
   items.forEach((p, i) => {
     const isSold = p.status === "sold" || p.status === "SOLD_OUT" || p.status === "sold_out";
+    const isBrandNewPants = (p.id === "ZP-001" || p.id === "ZP-002");
     const imgs = safeImages(p);
     const card = document.createElement("button");
     card.type = "button";
-    card.className = "card" + (isSold ? " is-sold" : "");
+    card.className = "card" + (isSold ? " is-sold" : "") + (p.id === "ZP-002" ? " is-zp002" : "");
     card.style.animationDelay = (i * 0.03) + "s";
     card.setAttribute("aria-label", `${p.name}, ${p.price}${isSold ? ", sold" : ""}`);
 
@@ -9731,7 +9783,7 @@ function renderCatalogueView(items) {
       <div class="card-img-wrap">
         <img src="${optImgUrl(imgs[0])}" data-fallback-src="${escapeHtml(imgs[0])}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="${escapeHtml(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" ${i < 2 ? 'fetchpriority="high"' : ''} decoding="async">
         <div class="card-id mono">${escapeHtml(p.id)}</div>
-        ${isSold ? '<div class="sold-tag">Sold Out</div>' : ''}
+        ${isSold ? '<div class="sold-tag">Sold Out</div>' : (isBrandNewPants ? '<div class="new-tag mono">NEW</div>' : '')}
       </div>
       <div class="card-info">
         <div class="card-name">${escapeHtml(p.name)}</div>
@@ -9739,7 +9791,7 @@ function renderCatalogueView(items) {
         ${p.caption ? `<div class="card-caption mono" style="font-size: 0.68rem; color: #f59e0b; font-weight: 700; margin: 3px 0 0 0;">✦ ${escapeHtml(p.caption)}</div>` : ''}
         <div class="card-meta mono">
           <div class="card-price-group">${priceHTML(p, 'price-sale', 'price-orig')}</div>
-          <span>${escapeHtml(cardSize)}</span>
+          ${isBrandNewPants ? '' : `<span>${escapeHtml(cardSize)}</span>`}
         </div>
       </div>
     `;
@@ -10897,28 +10949,34 @@ function openModal(p) {
       ).join("")}</div>`
     : "";
 
+  const isBrandNewPants = (p.id === "ZP-001" || p.id === "ZP-002");
   const specs = [];
-  if (m.chest) specs.push(`<div><div class="spec-label">Chest</div><div class="spec-value">${escapeHtml(m.chest)}</div></div>`);
-  if (m.length) specs.push(`<div><div class="spec-label">Length</div><div class="spec-value">${escapeHtml(m.length)}</div></div>`);
-  specs.push(`<div><div class="spec-label">Size</div><div class="spec-value">${escapeHtml(p.displaySize || p.size)}</div></div>`);
-  specs.push(`<div><div class="spec-label">Condition</div><div class="spec-value">${escapeHtml(p.condition)}</div></div>`);
+  if (!isBrandNewPants) {
+    if (m.chest) specs.push(`<div><div class="spec-label">Chest</div><div class="spec-value">${escapeHtml(m.chest)}</div></div>`);
+    if (m.length) specs.push(`<div><div class="spec-label">Length</div><div class="spec-value">${escapeHtml(m.length)}</div></div>`);
+    specs.push(`<div><div class="spec-label">Size</div><div class="spec-value">${escapeHtml(p.displaySize || p.size)}</div></div>`);
+    if (p.condition) specs.push(`<div><div class="spec-label">Condition</div><div class="spec-value">${escapeHtml(p.condition)}</div></div>`);
+  }
 
   modalEl.innerHTML = `
     <div class="modal-close"><button id="closeBtn" aria-label="Close product details">Close ✕</button></div>
     <img class="modal-img" id="modalMainImg" src="${optImgUrl(imgs[0])}" data-fallback-src="${escapeHtml(imgs[0])}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="${escapeHtml(p.name)}" decoding="async">
     ${thumbs}
     <div class="modal-body">
-      <div class="modal-id mono">${escapeHtml(p.id)}</div>
+      <div class="modal-id-row">
+        <span class="modal-id mono">${escapeHtml(p.id)}</span>
+        ${isBrandNewPants ? '<span class="modal-new-badge mono">NEW</span>' : ''}
+      </div>
       <h2 class="modal-name" id="modalNameHeading">${escapeHtml(p.name)}</h2>
       ${p.caption ? `<div class="modal-caption mono" style="font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f59e0b; font-weight: 700; margin: 4px 0 10px 0;">✦ ${escapeHtml(p.caption)}</div>` : ''}
       ${p.caption ? `<div class="modal-caption mono" style="font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f59e0b; font-weight: 700; margin: 4px 0 10px 0;">✦ ${escapeHtml(p.caption)}</div>` : ''}
       <div class="modal-price mono">${priceHTML(p, 'price-sale', 'price-orig')}</div>
-      <div class="modal-specs">${specs.join("")}</div>
+      ${specs.length > 0 ? `<div class="modal-specs">${specs.join("")}</div>` : ''}
       ${sizeSelectorHTML}
       <div class="modal-desc">${escapeHtml(p.description)}</div>
       ${isSold
-        ? `<div class="modal-sold-note">Sold Out · This piece has been claimed</div>`
-        : `<div class="scarcity-note">${hasMultiSizeStock ? '✦ LIMITED ARCHIVE DROP · SELECT SIZE ABOVE' : '✦ 1-OF-1 CURATED PIECE · CLAIM BEFORE GONE'}</div>
+        ? `<div class="modal-sold-note">Sold Out · This item is currently out of stock</div>`
+        : `<div class="scarcity-note">${isBrandNewPants ? '✦ BRAND NEW · SELECT SIZE ABOVE' : (hasMultiSizeStock ? '✦ LIMITED ARCHIVE DROP · SELECT SIZE ABOVE' : '✦ 1-OF-1 CURATED PIECE · CLAIM BEFORE GONE')}</div>
            <div class="buy-row">
               <button type="button" class="buy-btn add-to-cart-btn mono" id="modalAddToCartBtn" onclick="addCurrentProductToCart()">ADD TO CART 👜</button>
               <button type="button" class="buy-btn buy-now-btn mono" id="modalBuyNowBtn" onclick="buyNowCurrentProduct()">BUY NOW →</button>
@@ -11169,7 +11227,7 @@ async function fetchProductsFromDB(force = false) {
         size: p.display_size || p.size || 'Free Size',
         sizeStock: parsedSizeStock,
         measurements: { chest: p.chest || '', length: p.length || '' },
-        condition: p.condition || '9/10',
+        condition: (p.id === 'ZP-001' || p.id === 'ZP-002') ? '' : (p.condition || '9/10'),
         description: p.description || '',
         status: isSold ? 'sold' : (isArchived ? 'archived' : 'available'),
         isArchive: isArchived,
