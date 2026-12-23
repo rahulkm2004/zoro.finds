@@ -273,28 +273,40 @@ const server = http.createServer(async (req, res) => {
       const validatedItems = [];
       const soldItems = [];
 
-      const itemIds = items.map(i => (typeof i === 'string' ? i : i.id)).filter(Boolean);
-      const check = db.checkProductsAvailability(itemIds);
+      const itemObjs = items.map(i => (typeof i === 'string' ? { id: i } : i)).filter(i => i && i.id);
+      const check = db.checkProductsAvailability(itemObjs);
 
-      for (const item of items) {
-        const itemId = typeof item === 'string' ? item : item.id;
+      for (const item of itemObjs) {
+        const itemId = item.id;
         const prod = db.getProductById(itemId);
-        const isSold = check.soldItems.some(s => s.id === itemId);
+        const failMatch = check.soldItems.find(s =>
+          String(s.id).toUpperCase() === String(itemId).toUpperCase() &&
+          (!s.size || !item.size || String(s.size).toUpperCase() === String(item.size).toUpperCase())
+        );
 
-        if (isSold) {
+        if (failMatch) {
           soldItems.push(itemId);
           validatedItems.push({
             id: itemId,
+            size: item.size || '',
             name: prod?.product_name || item.name || itemId,
-            status: prod?.status || 'SOLD_OUT',
+            status: failMatch.status || prod?.status || 'SOLD_OUT',
             numeric_price: prod?.numeric_price || item.numericPrice || 0,
+            size_stock: prod?.size_stock || null,
+            available_stock: failMatch.available_stock,
             available: false,
-            reason: 'SOLD_OUT',
-            message: 'Sorry, this item has just sold out.'
+            reason: failMatch.reason || 'SOLD_OUT',
+            message: failMatch.message || 'Sorry, this item has just sold out.'
           });
         } else {
+          const reqSize = item.size ? String(item.size).trim() : '';
+          const availStock = (prod?.size_stock && reqSize) ? (prod.size_stock[reqSize] ?? 0) : undefined;
           validatedItems.push({
-            id: itemId,
+            id: prod ? prod.id : itemId,
+            size: reqSize,
+            quantity: Math.max(1, parseInt(item.quantity, 10) || 1),
+            available_stock: availStock,
+            size_stock: prod?.size_stock || null,
             name: prod ? prod.product_name : (item.name || itemId),
             status: 'AVAILABLE',
             numeric_price: prod ? prod.numeric_price : (item.numericPrice || 0),
@@ -308,6 +320,7 @@ const server = http.createServer(async (req, res) => {
         valid: (soldItems.length === 0),
         items: validatedItems,
         sold_items: soldItems,
+        sold_line_items: check.soldLineItems || [],
         reserved_items: []
       });
     } catch (err) {
@@ -340,29 +353,22 @@ const server = http.createServer(async (req, res) => {
         return sendJSON(res, 400, { error: 'Invalid or empty items list' });
       }
 
-      const itemIds = items.map(i => (typeof i === 'string' ? i : i.id)).filter(Boolean);
+      const itemObjs = items.map(i => (typeof i === 'string' ? { id: i } : i)).filter(i => i && i.id);
 
-      // Re-acquire / extend temporary reservation for this session
-      if (sessionId) {
-        const resCheck = db.acquireProductReservations(itemIds, sessionId, 10);
-        if (!resCheck.success) {
-          return sendJSON(res, 400, resCheck);
-        }
-      } else {
-        const availCheck = db.checkProductsAvailability(itemIds, sessionId);
-        if (!availCheck.available) {
-          const soldMsg = availCheck.soldItems.length > 0 ? 'Sorry, this item has just sold out.' : 'Sorry, this item is currently being purchased by another customer.';
-          return sendJSON(res, 400, {
-            error: soldMsg,
-            sold_items: availCheck.soldItems,
-            reserved_items: availCheck.reservedItems
-          });
-        }
+      const availCheck = db.checkProductsAvailability(itemObjs);
+      if (!availCheck.available) {
+        const firstFail = availCheck.soldItems[0];
+        return sendJSON(res, 400, {
+          error: firstFail?.message || 'Sorry, this item has just sold out.',
+          sold_items: availCheck.soldItems,
+          sold_line_items: availCheck.soldLineItems || [],
+          reserved_items: availCheck.reservedItems
+        });
       }
 
       // Calculate subtotal securely from database catalog
       let calculatedSubtotalRupees = 0;
-      for (const item of items) {
+      for (const item of itemObjs) {
         const prod = db.getProductById(item.id);
         let price = 0;
         if (prod && typeof prod.numeric_price === 'number') {
@@ -380,7 +386,8 @@ const server = http.createServer(async (req, res) => {
           });
         }
 
-        calculatedSubtotalRupees += price;
+        const qty = (prod && prod.size_stock) ? Math.max(1, parseInt(item.quantity, 10) || 1) : 1;
+        calculatedSubtotalRupees += price * qty;
       }
 
       const paymentMethod = data.payment_method === 'cod' ? 'cod' : 'online';
@@ -534,7 +541,8 @@ const server = http.createServer(async (req, res) => {
         const prod = db.getProductById(item.id);
         let price = (prod && typeof prod.numeric_price === 'number') ? prod.numeric_price : item.numericPrice || item.price || 0;
         if (typeof price === 'string') price = parseFloat(price.replace(/[^0-9.]/g, '')) || 0;
-        subtotalAmount += price;
+        const qty = (prod && prod.size_stock) ? Math.max(1, parseInt(item.quantity, 10) || 1) : 1;
+        subtotalAmount += price * qty;
       }
       const shippingCharge = paymentMethod === 'COD' ? 100 : 0;
       const totalAmount = subtotalAmount + shippingCharge;

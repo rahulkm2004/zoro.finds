@@ -1511,6 +1511,212 @@ body {
   border-color: var(--black);
 }
 
+.modal-size-btn.is-sold-out {
+  opacity: 0.48;
+  cursor: not-allowed;
+  background: var(--cream);
+  color: var(--stone-dark);
+  border-style: dashed;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.modal-size-btn.is-sold-out:hover {
+  border-color: var(--line);
+}
+
+.modal-size-btn .size-sold-tag {
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.modal-size-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.modal-size-header-row .modal-size-label {
+  margin-bottom: 0;
+}
+
+.size-guide-trigger {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--black);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--black);
+  padding: 0 0 2px 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.size-guide-trigger:hover {
+  opacity: 0.65;
+}
+
+.modal-size-error-msg {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  color: #b91c1c;
+  margin-top: 8px;
+  min-height: 16px;
+}
+
+.modal-size-select-wrap.needs-selection .modal-size-options {
+  outline: 1px solid rgba(185, 28, 28, 0.55);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.cart-qty-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.cart-qty-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--black);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  border-radius: 2px;
+}
+
+.cart-qty-btn:hover {
+  border-color: var(--black);
+}
+
+.cart-qty-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  min-width: 18px;
+  text-align: center;
+}
+
+.size-guide-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 14, 12, 0.62);
+  backdrop-filter: blur(4px);
+  z-index: 3200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.size-guide-backdrop.open {
+  display: flex;
+}
+
+.size-guide-modal {
+  background: var(--white);
+  color: var(--black);
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--line);
+  padding: 24px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  box-sizing: border-box;
+}
+
+.size-guide-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.size-guide-back-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--black);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.size-guide-back-btn:hover {
+  border-color: var(--black);
+}
+
+.size-guide-heading {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--black);
+  margin-bottom: 16px;
+}
+
+.size-guide-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.size-guide-line {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: var(--black);
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.size-guide-explanations {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.size-guide-exp-line {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--stone-dark);
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 520px) {
+  .size-guide-modal {
+    padding: 18px 16px;
+  }
+  .size-guide-line {
+    font-size: 0.69rem;
+  }
+}
+
 .modal-desc {
   font-size: 0.85rem;
   color: var(--stone-dark);
@@ -4800,6 +5006,31 @@ body.is-landing-hero:not(.is-scrolled-hero) .nav-cart-btn .cart-counter-pill {
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalNameHeading"></div>
 </div>
 
+<!-- JEANS SIZE GUIDE MODAL -->
+<div class="size-guide-backdrop" id="sizeGuideBackdrop" aria-hidden="true">
+  <div class="size-guide-modal" id="sizeGuideModal" role="dialog" aria-modal="true" aria-labelledby="sizeGuideHeading">
+    <div class="size-guide-topbar">
+      <button type="button" class="size-guide-back-btn mono" id="sizeGuideBackBtn" onclick="closeSizeGuideModal()">← BACK TO PRODUCT</button>
+      <button type="button" class="size-guide-back-btn mono" onclick="closeSizeGuideModal()" aria-label="Close Size Guide">✕</button>
+    </div>
+    <h3 class="size-guide-heading mono" id="sizeGuideHeading">JEANS SIZE GUIDE (All measurements in inches)</h3>
+    <div class="size-guide-lines">
+      <p class="size-guide-line">Size 28: Waist – 28, Rise – 11, Thighs – 24, Length – 42, Leg Opening – 21.</p>
+      <p class="size-guide-line">Size 30: Waist – 30, Rise – 11, Thighs – 24, Length – 42, Leg Opening – 22.</p>
+      <p class="size-guide-line">Size 32: Waist – 32, Rise – 11, Thighs – 25, Length – 42, Leg Opening – 22.</p>
+      <p class="size-guide-line">Size 34: Waist – 34, Rise – 12, Thighs – 26, Length – 42, Leg Opening – 23.</p>
+      <p class="size-guide-line">Size 36: Waist – 36, Rise – 12, Thighs – 27, Length – 43, Leg Opening – 23.</p>
+    </div>
+    <div class="size-guide-explanations">
+      <p class="size-guide-exp-line"><strong>Waist:</strong> Measurement around the waistband.</p>
+      <p class="size-guide-exp-line"><strong>Rise:</strong> Distance from the crotch seam to the top of the waistband.</p>
+      <p class="size-guide-exp-line"><strong>Thighs:</strong> Measurement across the thigh area.</p>
+      <p class="size-guide-exp-line"><strong>Length:</strong> Overall length of the pants.</p>
+      <p class="size-guide-exp-line"><strong>Leg Opening:</strong> Width of the bottom leg opening.</p>
+    </div>
+  </div>
+</div>
+
 <!-- SLIDE-OUT CART DRAWER -->
 <div class="cart-backdrop" id="cartBackdrop" aria-hidden="true">
   <div class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerHeading">
@@ -4933,7 +5164,29 @@ let PREMIUM = [
     sizes: ["L"], displaySize: "L", size: "L", measurements: { chest: "46\"", length: "26\"" }, condition: "9/10",
     description: "Official Licensed Scuderia Ferrari motorsport performance softshell jacket in signature Corsa Rosso red with warm black microfleece interior lining. Features embroidered Scuderia Ferrari Prancing Horse crest on the chest, \"SCUDERIA FERRARI\" jacquard neck taping and tonal shoulder wordmark, Ferrari checkered metal zipper pull, bungee cinch hem, and zippered hand pockets. 1-of-1 authentic piece.", status: "sold" }
 ];
-let PANTS = [];
+let PANTS = [
+  { id: "ZP-001", name: "Vintage Mud-Tint Wash Baggy Wide-Leg Denim — Olive Fade Blue", price: "₹1,299", originalPrice: null, numericPrice: 1299,
+    images: [
+      "images/zp001-1.jpg",
+      "images/zp001-2.jpg",
+      "images/zp001-3.jpg"
+    ],
+    sizes: ["28", "30", "32", "34", "36"], displaySize: "28 - 36", size: "28 - 36",
+    sizeStock: { "28": 2, "30": 2, "32": 2, "34": 2, "36": 2 },
+    measurements: {}, condition: "9/10",
+    description: "Heavy-drape baggy wide-leg denim washed in an earthy olive mud-tint over faded mid-indigo blue, creating a worn-in dusty cast down the front and back thighs. Cut with a relaxed rise and generous volume through the hip and thigh that stacks smoothly over sneakers toward a wide leg opening. Detailed with classic five-pocket construction, contrast stitch seams, curved back pockets, and subtle whiskers at the lap for an authentic early-2000s streetwear silhouette.", status: "available" },
+
+  { id: "ZP-002", name: "Washed Onyx Charcoal Baggy Wide-Leg Denim — Vintage Black", price: "₹1,299", originalPrice: null, numericPrice: 1299,
+    images: [
+      "images/zp002-1.jpg",
+      "images/zp002-2.jpg",
+      "images/zp002-3.jpg"
+    ],
+    sizes: ["28", "30", "32", "34", "36"], displaySize: "28 - 36", size: "28 - 36",
+    sizeStock: { "28": 3, "30": 3, "32": 3, "34": 3, "36": 3 },
+    measurements: {}, condition: "9/10",
+    description: "Wide-leg baggy black denim finished in an uneven onyx charcoal wash with faded grey highlights down the thighs, knees, and seat. Built with a relaxed seat, straight-dropping wide legs, and a clean unstructured drape that pools lightly over footwear at the cuff. Finished with tonal topstitching, five-pocket layout, belt-looped waistband, and clean rear patch pockets for a versatile everyday streetwear staple.", status: "available" }
+];
 
 let PRODUCTS = [
   { id: "ZF-119", name: "ANTA A-Race Motorsport Colorblock Track Jacket — Bright Orange, Charcoal & White", price: "₹1,199", originalPrice: "₹2,199", numericPrice: 1199,
@@ -8052,6 +8305,7 @@ function initRareHoodiesCountdown() {
 
 
 const FILTER_SIZES = ["S", "M", "L", "XL", "XXL"];
+const PANTS_FILTER_SIZES = ["28", "30", "32", "34", "36"];
 let currentTab = "HOME";
 let currentSize = "ALL";
 let currentSort = "newest";
@@ -8060,6 +8314,7 @@ let lastFocused = null;
 const mainEl = document.getElementById("mainContent");
 const modalBackdrop = document.getElementById("modalBackdrop");
 const modalEl = document.getElementById("modal");
+const sizeGuideBackdrop = document.getElementById("sizeGuideBackdrop");
 const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 const cartBackdrop = document.getElementById("cartBackdrop");
 
@@ -8403,10 +8658,40 @@ async function syncAndValidateCart(notifyUser = false) {
     if (res.ok) {
       const data = await res.json();
       const unavailableIds = data.sold_items || [];
+      const validatedList = Array.isArray(data.items) ? data.items : [];
+
+      if (validatedList.length > 0) {
+        validatedList.forEach(vi => {
+          if (vi && vi.size_stock) {
+            const localP = findProductById(vi.id);
+            if (localP) localP.sizeStock = vi.size_stock;
+          }
+        });
+      }
 
       if (!data.valid && unavailableIds.length > 0) {
-        // Filter out sold-out items from local cart
-        const updatedCart = currentCart.filter(item => !unavailableIds.includes(item.id));
+        let modified = false;
+        const updatedCart = [];
+        for (const item of currentCart) {
+          const matchLine = validatedList.find(v =>
+            String(v.id).toUpperCase() === String(item.id).toUpperCase() &&
+            (!v.size || !item.size || String(v.size).toUpperCase() === String(item.size).toUpperCase())
+          );
+          if (matchLine) {
+            if (matchLine.available) {
+              updatedCart.push(item);
+            } else if (typeof matchLine.available_stock === "number" && matchLine.available_stock > 0) {
+              updatedCart.push({ ...item, quantity: matchLine.available_stock });
+              modified = true;
+            } else {
+              modified = true;
+            }
+          } else if (!unavailableIds.includes(item.id)) {
+            updatedCart.push(item);
+          } else {
+            modified = true;
+          }
+        }
         try {
           localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(updatedCart));
         } catch (e) {}
@@ -8426,8 +8711,9 @@ async function syncAndValidateCart(notifyUser = false) {
         // Sync catalog to reflect SOLD OUT tags across the website
         fetchProductsFromDB();
 
-        if (notifyUser) {
-          showToast("Sorry, this item has just sold out.");
+        if (notifyUser && modified) {
+          const firstBad = validatedList.find(v => !v.available);
+          showToast(firstBad?.message || "Sorry, this item has just sold out.");
         }
 
         return { valid: false, cart: updatedCart, removed: unavailableIds };
@@ -8456,38 +8742,76 @@ async function addToCart(productId, sizeChoice, openDrawer = false, suppressSoun
     return false;
   }
 
+  const hasMultiSizeStock = Boolean(p.sizeStock && typeof p.sizeStock === "object");
+  const cart = getCart();
+  const selectedSize = hasMultiSizeStock ? (sizeChoice || "") : (sizeChoice || p.displaySize || p.size || "Free Size");
+
+  if (hasMultiSizeStock) {
+    if (!selectedSize || !Object.prototype.hasOwnProperty.call(p.sizeStock, selectedSize)) {
+      showToast("Please select a size first.");
+      return false;
+    }
+    const localStock = Number(p.sizeStock[selectedSize] || 0);
+    if (localStock <= 0) {
+      showToast("Size " + selectedSize + " is sold out.");
+      return false;
+    }
+    const existingItem = cart.find(item => item.id === p.id && item.size === selectedSize);
+    const nextQty = (existingItem ? (existingItem.quantity || 1) : 0) + 1;
+    if (nextQty > localStock) {
+      showToast("Only " + localStock + " unit" + (localStock === 1 ? "" : "s") + " available in size " + selectedSize + ".");
+      return false;
+    }
+  }
+
+  const existingIdx = cart.findIndex(item => item.id === p.id && item.size === selectedSize);
+  const desiredQty = hasMultiSizeStock ? ((existingIdx > -1 ? (cart[existingIdx].quantity || 1) : 0) + 1) : 1;
+
   // Real-time backend validation before adding
   try {
     const res = await fetchWithTimeout("/api/validate-cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        items: [{ id: productId }]
+        items: hasMultiSizeStock
+          ? [{ id: productId, size: selectedSize, quantity: desiredQty }]
+          : [{ id: productId }]
       })
     }, 10000);
     if (res.ok) {
       const data = await res.json();
+      const firstLine = Array.isArray(data.items) ? data.items[0] : null;
+      if (firstLine && firstLine.size_stock) {
+        p.sizeStock = firstLine.size_stock;
+      }
       if (!data.valid && data.sold_items && data.sold_items.includes(productId)) {
-        showToast("Sorry, this item has just sold out.");
-        p.status = "sold";
+        showToast(firstLine?.message || "Sorry, this item has just sold out.");
+        if (!hasMultiSizeStock || (firstLine && firstLine.reason === "SOLD_OUT" && !firstLine.size)) {
+          p.status = "sold";
+        }
         fetchProductsFromDB();
         return false;
       }
     }
   } catch (e) {}
 
-  const cart = getCart();
-  const selectedSize = sizeChoice || p.displaySize || p.size || "Free Size";
-  const existingIdx = cart.findIndex(item => item.id === p.id && item.size === selectedSize);
-
   if (existingIdx > -1) {
-    showToast("Item is already in your shopping bag (" + selectedSize + ")");
+    if (hasMultiSizeStock) {
+      cart[existingIdx].quantity = desiredQty;
+      saveCart(cart);
+      showToast("✓ Updated " + p.name + " (Size " + selectedSize + " × " + desiredQty + ")");
+      if (!suppressSound) {
+        playAddToCartSound();
+      }
+    } else {
+      showToast("Item is already in your shopping bag (" + selectedSize + ")");
+    }
   } else {
     cart.push({
       id: p.id,
       name: p.name,
       price: p.price,
-      numericPrice: parsePrice(p.price),
+      numericPrice: p.numericPrice || parsePrice(p.price),
       size: selectedSize,
       image: safeImages(p)[0],
       quantity: 1
@@ -8501,7 +8825,7 @@ async function addToCart(productId, sizeChoice, openDrawer = false, suppressSoun
         currency: 'INR'
       });
     }
-    showToast("✓ Added " + p.name + " (" + selectedSize + ") to Bag");
+    showToast("✓ Added " + p.name + " (" + (hasMultiSizeStock ? "Size " + selectedSize : selectedSize) + ") to Bag");
     if (!suppressSound) {
       playAddToCartSound();
     }
@@ -8511,6 +8835,27 @@ async function addToCart(productId, sizeChoice, openDrawer = false, suppressSoun
     openCartDrawer();
   }
   return true;
+}
+
+function updateCartItemQty(index, delta) {
+  const cart = getCart();
+  const item = cart[index];
+  if (!item) return;
+  const p = findProductById(item.id);
+  const nextQty = (item.quantity || 1) + delta;
+  if (nextQty <= 0) {
+    removeFromCart(index);
+    return;
+  }
+  if (p && p.sizeStock && Object.prototype.hasOwnProperty.call(p.sizeStock, item.size)) {
+    const maxStock = Number(p.sizeStock[item.size] || 0);
+    if (nextQty > maxStock) {
+      showToast("Only " + maxStock + " unit" + (maxStock === 1 ? "" : "s") + " available in size " + item.size + ".");
+      return;
+    }
+  }
+  item.quantity = nextQty;
+  saveCart(cart);
 }
 
 function removeFromCart(index) {
@@ -8575,14 +8920,23 @@ function renderCartDrawer() {
   let subtotal = 0;
   cartBody.innerHTML = cart.map((item, idx) => {
     const itemTotal = item.numericPrice * (item.quantity || 1);
+    const prodObj = findProductById(item.id);
+    const isMultiStock = Boolean(prodObj && prodObj.sizeStock);
     subtotal += itemTotal;
     return `
       <div class="cart-item-card">
         <img class="cart-item-img" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">
         <div class="cart-item-info">
           <div class="cart-item-title">${escapeHtml(item.name)}</div>
-          <div class="cart-item-meta mono">ID: ${escapeHtml(item.id)} · Size: ${escapeHtml(item.size)}</div>
+          <div class="cart-item-meta mono">ID: ${escapeHtml(item.id)} · Size: ${escapeHtml(item.size)}${(isMultiStock || (item.quantity || 1) > 1) ? ` · Qty: ${item.quantity || 1}` : ''}</div>
           <div class="cart-item-price mono">₹${itemTotal.toLocaleString('en-IN')}</div>
+          ${isMultiStock ? `
+            <div class="cart-qty-row">
+              <button type="button" class="cart-qty-btn" onclick="updateCartItemQty(${idx}, -1)" aria-label="Decrease quantity">−</button>
+              <span class="cart-qty-val">${item.quantity || 1}</span>
+              <button type="button" class="cart-qty-btn" onclick="updateCartItemQty(${idx}, 1)" aria-label="Increase quantity">+</button>
+            </div>
+          ` : ''}
         </div>
         <button type="button" class="cart-item-remove mono" onclick="removeFromCart(${idx})" aria-label="Remove item">REMOVE</button>
       </div>
@@ -9278,14 +9632,20 @@ function initHeroCharacter() {
 ========================================================================= */
 function renderActiveCollection() {
   const baseItems = getTabBaseItems(currentTab);
+  const activeFilterSizes = currentTab === "PANTS" ? PANTS_FILTER_SIZES : FILTER_SIZES;
 
-  if (currentSize !== "ALL" && !FILTER_SIZES.includes(currentSize)) {
+  if (currentSize !== "ALL" && !activeFilterSizes.includes(currentSize)) {
     currentSize = "ALL";
   }
 
   let displayItems = baseItems;
   if (currentSize !== "ALL") {
-    displayItems = displayItems.filter(p => Array.isArray(p.sizes) && p.sizes.includes(currentSize));
+    displayItems = displayItems.filter(p => {
+      if (p.sizeStock && typeof p.sizeStock === "object") {
+        return Number(p.sizeStock[currentSize] || 0) > 0;
+      }
+      return Array.isArray(p.sizes) && p.sizes.includes(currentSize);
+    });
   }
 
   const isSold = (p) => p.status === "sold" || p.status === "SOLD_OUT" || p.status === "sold_out";
@@ -9314,13 +9674,14 @@ function renderCatalogueView(items) {
     </div>
   `;
 
+  const activeFilterSizes = currentTab === "PANTS" ? PANTS_FILTER_SIZES : FILTER_SIZES;
   const toolbar = `
     <div class="catalogue-toolbar" id="catalogueToolbar" aria-label="Catalogue filters">
       <div class="toolbar-section size-section">
         <span class="toolbar-label mono">Size:</span>
         <div class="toolbar-pills" role="radiogroup" aria-label="Filter by size">
           <button type="button" class="toolbar-btn mono ${currentSize === 'ALL' ? 'active' : ''}" onclick="setSizeFilter('ALL')" aria-pressed="${currentSize === 'ALL'}">ALL</button>
-          ${FILTER_SIZES.map(sz => `
+          ${activeFilterSizes.map(sz => `
             <button type="button" class="toolbar-btn mono ${currentSize === sz ? 'active' : ''}" onclick="setSizeFilter('${sz}')" aria-pressed="${currentSize === sz}">${sz}</button>
           `).join("")}
         </div>
@@ -10104,9 +10465,11 @@ async function handlePlaceOrder(e) {
 
 
 function renderOrderSuccess(orderData) {
-  let itemsSummary = orderData.items.map(item =>
-    `• ${item.id} — ${item.name} (${item.size}) : ₹${item.numericPrice.toLocaleString('en-IN')}`
-  ).join("\n");
+  let itemsSummary = orderData.items.map(item => {
+    const qty = item.quantity || 1;
+    const lineTotal = (item.numericPrice || 0) * qty;
+    return `• ${item.id} — ${item.name} (Size: ${item.size}${qty > 1 ? ` × ${qty}` : ''}) : ₹${lineTotal.toLocaleString('en-IN')}`;
+  }).join("\n");
 
   const isCod = (orderData.paymentMethod === 'cod');
 
@@ -10375,9 +10738,49 @@ let activeModalProduct = null;
 let activeModalSelectedSize = null;
 
 function selectModalSize(size, btn) {
+  if (btn && (btn.disabled || btn.classList.contains("is-sold-out"))) return;
   activeModalSelectedSize = size;
   modalEl.querySelectorAll(".modal-size-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  const wrap = modalEl.querySelector(".modal-size-select-wrap");
+  if (wrap) wrap.classList.remove("needs-selection");
+  const errEl = document.getElementById("modalSizeErrorMsg");
+  if (errEl) errEl.textContent = "";
+}
+
+function openSizeGuideModal() {
+  if (!sizeGuideBackdrop) return;
+  sizeGuideBackdrop.classList.add("open");
+  sizeGuideBackdrop.setAttribute("aria-hidden", "false");
+  const backBtn = document.getElementById("sizeGuideBackBtn");
+  if (backBtn) backBtn.focus();
+}
+
+function closeSizeGuideModal() {
+  if (!sizeGuideBackdrop) return;
+  sizeGuideBackdrop.classList.remove("open");
+  sizeGuideBackdrop.setAttribute("aria-hidden", "true");
+  const sgTrigger = modalEl.querySelector(".size-guide-trigger") || document.getElementById("closeBtn");
+  if (sgTrigger) sgTrigger.focus();
+}
+
+function requireModalSizeSelection(p) {
+  const hasMultiSizeStock = Boolean(p && p.sizeStock && typeof p.sizeStock === "object");
+  if (!hasMultiSizeStock) return activeModalSelectedSize || p.displaySize || p.size || "Free Size";
+  if (!activeModalSelectedSize) {
+    const wrap = modalEl.querySelector(".modal-size-select-wrap");
+    if (wrap) wrap.classList.add("needs-selection");
+    const errEl = document.getElementById("modalSizeErrorMsg");
+    if (errEl) errEl.textContent = "Please select a size (28, 30, 32, 34, or 36) to continue.";
+    showToast("Please select a size before continuing.");
+    return null;
+  }
+  const stockCount = Number(p.sizeStock[activeModalSelectedSize] || 0);
+  if (stockCount <= 0) {
+    showToast("Size " + activeModalSelectedSize + " is sold out.");
+    return null;
+  }
+  return activeModalSelectedSize;
 }
 
 async function addCurrentProductToCart() {
@@ -10385,11 +10788,12 @@ async function addCurrentProductToCart() {
   const p = activeModalProduct;
   if (p.status === "sold") return;
 
-  const size = activeModalSelectedSize || p.displaySize || p.size || "Free Size";
-  
+  const size = requireModalSizeSelection(p);
+  if (!size) return;
+
   const added = await addToCart(p.id, size, false, false);
   if (!added) return;
-  
+
   const btn = document.getElementById("modalAddToCartBtn");
   if (btn) {
     const originalText = btn.innerHTML;
@@ -10413,8 +10817,9 @@ async function buyNowCurrentProduct() {
   const p = activeModalProduct;
   if (p.status === "sold") return;
 
-  const size = activeModalSelectedSize || p.displaySize || p.size || "Free Size";
-  
+  const size = requireModalSizeSelection(p);
+  if (!size) return;
+
   const cart = getCart();
   const alreadyInCart = cart.some(item => item.id === p.id && item.size === size);
   if (!alreadyInCart) {
@@ -10446,17 +10851,41 @@ function openModal(p) {
     });
   }
 
-  const availSizes = (Array.isArray(p.sizes) && p.sizes.length > 0) ? p.sizes : (p.size ? [p.size] : []);
-  activeModalSelectedSize = availSizes[0] || p.displaySize || p.size || "Free Size";
+  const hasMultiSizeStock = Boolean(p.sizeStock && typeof p.sizeStock === "object");
+  const isPantsProduct = String(p.id || "").toUpperCase().startsWith("ZP-") || hasMultiSizeStock;
+  const availSizes = (Array.isArray(p.sizes) && p.sizes.length > 0)
+    ? p.sizes
+    : (hasMultiSizeStock ? Object.keys(p.sizeStock) : (p.size ? [p.size] : []));
 
-  const sizeSelectorHTML = (!isSold && availSizes.length > 0)
+  if (hasMultiSizeStock) {
+    // Require explicit user selection for multi-size pants
+    activeModalSelectedSize = null;
+  } else {
+    activeModalSelectedSize = availSizes[0] || p.displaySize || p.size || "Free Size";
+  }
+
+  const sizeGuideBtnHTML = isPantsProduct
+    ? `<button type="button" class="size-guide-trigger mono" onclick="openSizeGuideModal()">SIZE GUIDE</button>`
+    : "";
+
+  const sizeSelectorHTML = (availSizes.length > 0 && (hasMultiSizeStock || !isSold))
     ? `<div class="modal-size-select-wrap">
-         <span class="modal-size-label mono">Select Size:</span>
-         <div class="modal-size-options">
-           ${availSizes.map((sz, idx) => `
-             <button type="button" class="modal-size-btn mono ${idx === 0 ? 'active' : ''}" onclick="selectModalSize('${sz}', this)">${sz}</button>
-           `).join("")}
+         <div class="modal-size-header-row">
+           <span class="modal-size-label mono">Select Size:</span>
+           ${sizeGuideBtnHTML}
          </div>
+         <div class="modal-size-options">
+           ${availSizes.map((sz, idx) => {
+             const stockVal = hasMultiSizeStock ? Number(p.sizeStock[sz] || 0) : 1;
+             const isSizeSoldOut = isSold || (hasMultiSizeStock && stockVal <= 0);
+             if (isSizeSoldOut) {
+               return `<button type="button" class="modal-size-btn is-sold-out mono" data-size="${escapeHtml(sz)}" disabled aria-disabled="true"><span>${escapeHtml(sz)}</span><span class="size-sold-tag">SOLD OUT</span></button>`;
+             }
+             const isActive = !hasMultiSizeStock && idx === 0;
+             return `<button type="button" class="modal-size-btn mono ${isActive ? 'active' : ''}" data-size="${escapeHtml(sz)}" onclick="selectModalSize('${escapeHtml(sz)}', this)">${escapeHtml(sz)}</button>`;
+           }).join("")}
+         </div>
+         ${hasMultiSizeStock ? `<div class="modal-size-error-msg" id="modalSizeErrorMsg" role="alert"></div>` : ""}
        </div>`
     : "";
 
@@ -10489,7 +10918,7 @@ function openModal(p) {
       <div class="modal-desc">${escapeHtml(p.description)}</div>
       ${isSold
         ? `<div class="modal-sold-note">Sold Out · This piece has been claimed</div>`
-        : `<div class="scarcity-note">✦ 1-OF-1 CURATED PIECE · CLAIM BEFORE GONE</div>
+        : `<div class="scarcity-note">${hasMultiSizeStock ? '✦ LIMITED ARCHIVE DROP · SELECT SIZE ABOVE' : '✦ 1-OF-1 CURATED PIECE · CLAIM BEFORE GONE'}</div>
            <div class="buy-row">
               <button type="button" class="buy-btn add-to-cart-btn mono" id="modalAddToCartBtn" onclick="addCurrentProductToCart()">ADD TO CART 👜</button>
               <button type="button" class="buy-btn buy-now-btn mono" id="modalBuyNowBtn" onclick="buyNowCurrentProduct()">BUY NOW →</button>
@@ -10523,10 +10952,25 @@ function openModal(p) {
     fetch("/api/validate-cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: [{ id: p.id }] })
+      body: JSON.stringify({
+        items: hasMultiSizeStock ? [{ id: p.id, product_check: true }] : [{ id: p.id }]
+      })
     }).then(res => res.json()).then(data => {
+      const lineInfo = Array.isArray(data?.items) ? data.items[0] : null;
+      let changed = false;
+      if (lineInfo && lineInfo.size_stock && hasMultiSizeStock) {
+        const prevJson = JSON.stringify(p.sizeStock);
+        const nextJson = JSON.stringify(lineInfo.size_stock);
+        if (prevJson !== nextJson) {
+          p.sizeStock = lineInfo.size_stock;
+          changed = true;
+        }
+      }
       if (data && (!data.valid || (data.sold_items && data.sold_items.includes(p.id)))) {
         p.status = "sold";
+        changed = true;
+      }
+      if (changed) {
         if (activeModalProduct && activeModalProduct.id === p.id) {
           openModal(p);
         }
@@ -10537,6 +10981,9 @@ function openModal(p) {
 }
 
 function closeModal() {
+  if (sizeGuideBackdrop && sizeGuideBackdrop.classList.contains("open")) {
+    closeSizeGuideModal();
+  }
   modalBackdrop.classList.remove("open");
   document.body.style.overflow = "";
   activeModalProduct = null;
@@ -10604,6 +11051,12 @@ modalBackdrop.addEventListener("click", (e) => {
   if (e.target === modalBackdrop) closeModal();
 });
 
+if (sizeGuideBackdrop) {
+  sizeGuideBackdrop.addEventListener("click", (e) => {
+    if (e.target === sizeGuideBackdrop) closeSizeGuideModal();
+  });
+}
+
 sidebarBackdrop.addEventListener("click", (e) => {
   if (e.target === sidebarBackdrop) closeSidebar();
 });
@@ -10615,6 +11068,10 @@ cartBackdrop.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     closeContactPopup();
+    if (sizeGuideBackdrop && sizeGuideBackdrop.classList.contains("open")) {
+      closeSizeGuideModal();
+      return;
+    }
     if (modalBackdrop.classList.contains("open")) closeModal();
     if (cartBackdrop && cartBackdrop.classList.contains("open")) closeCartDrawer();
     if (sidebarBackdrop && sidebarBackdrop.classList.contains("open")) closeSidebar();
@@ -10699,6 +11156,7 @@ async function fetchProductsFromDB(force = false) {
     data.products.forEach(p => {
       const isSold = (p.status === 'SOLD_OUT' || p.status === 'sold');
       const isArchived = (p.status === 'ARCHIVED');
+      const parsedSizeStock = p.size_stock && typeof p.size_stock === 'object' ? p.size_stock : null;
       const item = {
         id: p.id,
         name: p.product_name,
@@ -10709,6 +11167,7 @@ async function fetchProductsFromDB(force = false) {
         sizes: Array.isArray(p.sizes) ? p.sizes : (typeof p.sizes === 'string' ? JSON.parse(p.sizes) : [p.display_size || 'Free Size']),
         displaySize: p.display_size || p.size || 'Free Size',
         size: p.display_size || p.size || 'Free Size',
+        sizeStock: parsedSizeStock,
         measurements: { chest: p.chest || '', length: p.length || '' },
         condition: p.condition || '9/10',
         description: p.description || '',

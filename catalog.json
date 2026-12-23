@@ -1378,5 +1378,31 @@
     "price": "₹2,499",
     "numericPrice": 2499,
     "status": "available"
+  },
+  "ZP-001": {
+    "name": "Vintage Mud-Tint Wash Baggy Wide-Leg Denim — Olive Fade Blue",
+    "price": "₹1,299",
+    "numericPrice": 1299,
+    "status": "available",
+    "size_stock": {
+      "28": 2,
+      "30": 2,
+      "32": 2,
+      "34": 2,
+      "36": 2
+    }
+  },
+  "ZP-002": {
+    "name": "Washed Onyx Charcoal Baggy Wide-Leg Denim — Vintage Black",
+    "price": "₹1,299",
+    "numericPrice": 1299,
+    "status": "available",
+    "size_stock": {
+      "28": 3,
+      "30": 3,
+      "32": 3,
+      "34": 3,
+      "36": 3
+    }
   }
 }

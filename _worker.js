@@ -82,35 +82,204 @@ async function verifyPaymentWithRazorpayApi(orderId, paymentId, env) {
   }
 }
 
-// Helper: Deduplicate 1-of-1 cart items by uppercase ID
-function deduplicateCartItems(items) {
-  const seen = new Set();
-  const deduped = [];
-  for (const item of items) {
-    const rawId = typeof item === 'string' ? item : item?.id;
+// Helper: Parse JSON size_stock column safely into { [size]: count } or null
+function parseSizeStock(raw) {
+  if (!raw) return null;
+  let obj = raw;
+  if (typeof raw === 'string') {
+    try { obj = JSON.parse(raw); } catch (e) { return null; }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const entries = Object.entries(obj);
+  if (entries.length === 0) return null;
+  const cleaned = {};
+  for (const [k, v] of entries) {
+    const num = Number(v);
+    cleaned[String(k).trim()] = Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0;
+  }
+  return cleaned;
+}
+
+// Helper: Match requested size key against size_stock keys (case-insensitive)
+function resolveSizeStockKey(sizeStockObj, requestedSize) {
+  if (!sizeStockObj || requestedSize === undefined || requestedSize === null) return null;
+  const target = String(requestedSize).trim().toUpperCase();
+  if (!target) return null;
+  for (const k of Object.keys(sizeStockObj)) {
+    if (String(k).trim().toUpperCase() === target) return k;
+  }
+  return null;
+}
+
+// Helper: Merge cart line items by product ID (1-of-1) or ID+size (multi-size stock)
+function mergeCartLineItems(items, dbProducts = null) {
+  const seen = new Map();
+  const merged = [];
+  for (const rawItem of (items || [])) {
+    const rawId = typeof rawItem === 'string' ? rawItem : rawItem?.id;
     const id = String(rawId || '').trim();
     if (!id) continue;
-    const key = id.toUpperCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    deduped.push(typeof item === 'string' ? { id } : { ...item, id });
+    const upperId = id.toUpperCase();
+    const product = dbProducts ? dbProducts.get(upperId) : null;
+    const hasSizeStock = Boolean(product && product.parsed_size_stock);
+    const rawSize = typeof rawItem === 'object' && rawItem?.size ? String(rawItem.size).trim() : '';
+    const qtyRaw = typeof rawItem === 'object' ? parseInt(rawItem?.quantity, 10) : 1;
+    const quantity = Number.isFinite(qtyRaw) && qtyRaw > 0 ? qtyRaw : 1;
+
+    if (hasSizeStock) {
+      const sizeKey = resolveSizeStockKey(product.parsed_size_stock, rawSize) || rawSize;
+      const lineKey = `${upperId}::${sizeKey.toUpperCase()}`;
+      if (seen.has(lineKey)) {
+        const existing = seen.get(lineKey);
+        existing.quantity += quantity;
+        continue;
+      }
+      const entry = typeof rawItem === 'string'
+        ? { id, size: sizeKey, quantity }
+        : { ...rawItem, id, size: sizeKey, quantity };
+      seen.set(lineKey, entry);
+      merged.push(entry);
+    } else {
+      if (seen.has(upperId)) continue;
+      const entry = typeof rawItem === 'string' ? { id, quantity: 1 } : { ...rawItem, id, quantity: 1 };
+      seen.set(upperId, entry);
+      merged.push(entry);
+    }
   }
-  return deduped;
+  return merged;
 }
 
 // Helper: Batched authoritative D1 product lookup for cart & order totals
 async function fetchAuthoritativeProductsMap(db, items) {
   const map = new Map();
-  if (!db || !items.length) return map;
-  const ids = items.map(i => i.id);
-  const placeholders = ids.map(() => '?').join(',');
-  const { results } = await db.prepare(
-    `SELECT id, product_name, category, price, numeric_price, status FROM products WHERE id IN (${placeholders}) COLLATE NOCASE`
-  ).bind(...ids).all();
-  for (const row of (results || [])) {
+  if (!db || !items || !items.length) return map;
+  const uniqueIds = [];
+  const seen = new Set();
+  for (const i of items) {
+    const id = String(typeof i === 'string' ? i : i?.id || '').trim();
+    if (!id) continue;
+    const upper = id.toUpperCase();
+    if (seen.has(upper)) continue;
+    seen.add(upper);
+    uniqueIds.push(id);
+  }
+  if (!uniqueIds.length) return map;
+  const placeholders = uniqueIds.map(() => '?').join(',');
+  let results = [];
+  try {
+    const res = await db.prepare(
+      `SELECT id, product_name, category, price, numeric_price, status, sizes, size_stock FROM products WHERE id IN (${placeholders}) COLLATE NOCASE`
+    ).bind(...uniqueIds).all();
+    results = res.results || [];
+  } catch (err) {
+    const res = await db.prepare(
+      `SELECT id, product_name, category, price, numeric_price, status, sizes FROM products WHERE id IN (${placeholders}) COLLATE NOCASE`
+    ).bind(...uniqueIds).all();
+    results = res.results || [];
+  }
+  for (const row of results) {
+    row.parsed_size_stock = parseSizeStock(row.size_stock);
     map.set(String(row.id).toUpperCase(), row);
   }
   return map;
+}
+
+// Helper: Atomically decrement per-size stock (CAS loop) or mark 1-of-1 SOLD_OUT
+async function claimOrderedInventoryAtomic(db, items, sessionId, now) {
+  if (!db || !Array.isArray(items)) return;
+  for (const item of items) {
+    const itemId = typeof item === 'string' ? item : item?.id;
+    if (!itemId) continue;
+    const requestedQty = Math.max(1, parseInt(item?.quantity, 10) || 1);
+    const requestedSize = typeof item === 'object' ? item?.size : '';
+
+    let handledSizeStock = false;
+    try {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const row = await db.prepare(
+          'SELECT id, status, size_stock FROM products WHERE id = ? COLLATE NOCASE'
+        ).bind(itemId).first();
+        if (!row) break;
+
+        const currentStock = parseSizeStock(row.size_stock);
+        if (!currentStock) break; // 1-of-1 item, handled below
+
+        handledSizeStock = true;
+        const sizeKey = resolveSizeStockKey(currentStock, requestedSize);
+        if (!sizeKey) {
+          console.warn('[Inventory Claim] Missing/invalid size for multi-size item:', itemId, requestedSize);
+          break;
+        }
+
+        const beforeQty = currentStock[sizeKey] || 0;
+        const afterQty = Math.max(0, beforeQty - requestedQty);
+        if (beforeQty < requestedQty) {
+          console.warn('[Inventory Oversell Warning] Insufficient stock on claim:', itemId, sizeKey, beforeQty, requestedQty);
+        }
+
+        const nextStock = { ...currentStock, [sizeKey]: afterQty };
+        const anyRemaining = Object.values(nextStock).some(v => Number(v) > 0);
+        const nextStatus = anyRemaining ? 'AVAILABLE' : 'SOLD_OUT';
+        const nextStockJson = JSON.stringify(nextStock);
+
+        let updateRes;
+        if (nextStatus === 'SOLD_OUT') {
+          try {
+            updateRes = await db.prepare(
+              "UPDATE products SET size_stock = ?, status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE AND size_stock = ?"
+            ).bind(nextStockJson, now, now, row.id, row.size_stock).run();
+          } catch (colErr) {
+            updateRes = await db.prepare(
+              "UPDATE products SET size_stock = ?, status = 'SOLD_OUT', updated_at = ? WHERE id = ? COLLATE NOCASE AND size_stock = ?"
+            ).bind(nextStockJson, now, row.id, row.size_stock).run();
+          }
+        } else {
+          updateRes = await db.prepare(
+            "UPDATE products SET size_stock = ?, status = 'AVAILABLE', updated_at = ? WHERE id = ? COLLATE NOCASE AND size_stock = ?"
+          ).bind(nextStockJson, now, row.id, row.size_stock).run();
+        }
+
+        if ((updateRes?.meta?.changes || 0) > 0) {
+          break;
+        }
+      }
+    } catch (sizeErr) {
+      console.warn('[Inventory Claim] size_stock update skipped:', sizeErr.message);
+    }
+
+    if (!handledSizeStock) {
+      try {
+        await db.prepare(
+          "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
+        ).bind(now, now, itemId).run();
+      } catch (claimErr) {
+        try {
+          await db.prepare("ALTER TABLE products ADD COLUMN sale_source TEXT DEFAULT NULL").run();
+          await db.prepare("ALTER TABLE products ADD COLUMN sold_at TEXT DEFAULT NULL").run();
+          await db.prepare(
+            "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
+          ).bind(now, now, itemId).run();
+        } catch (alterErr) {
+          await db.prepare(
+            "UPDATE products SET status = 'SOLD_OUT', updated_at = ? WHERE id = ? COLLATE NOCASE"
+          ).bind(now, itemId).run();
+        }
+      }
+    }
+
+    // Convert active reservation to COMPLETED if any
+    try {
+      if (sessionId) {
+        await db.prepare(
+          "UPDATE product_reservations SET status = 'COMPLETED', updated_at = ? WHERE product_id = ? AND session_id = ? AND status = 'ACTIVE'"
+        ).bind(now, itemId, sessionId).run();
+      } else {
+        await db.prepare(
+          "UPDATE product_reservations SET status = 'COMPLETED', updated_at = ? WHERE product_id = ? AND status = 'ACTIVE'"
+        ).bind(now, itemId).run();
+      }
+    } catch (resErr) {}
+  }
 }
 
 // Helper: Verify Admin Authorization Header
@@ -659,7 +828,8 @@ export default {
         let formatted = results.map(row => ({
           ...row,
           images: typeof row.images === 'string' ? JSON.parse(row.images) : row.images,
-          sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes
+          sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes,
+          size_stock: parseSizeStock(row.size_stock)
         }));
 
         // Scheduled access: exclude unreleased 8 Rare Hoodies before 5:40 PM IST
@@ -735,13 +905,15 @@ export default {
         const items = data.items || [];
         const validatedItems = [];
         const soldItems = [];
+        const soldLineItems = [];
 
         if (env.DB) {
-          const uniqueItems = deduplicateCartItems(items);
-          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, uniqueItems);
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, items);
+          const uniqueItems = mergeCartLineItems(items, dbProducts);
 
           for (const item of uniqueItems) {
             const itemId = item.id;
+            const requestedQty = Math.max(1, parseInt(item.quantity, 10) || 1);
 
             // Scheduled 8 Rare Hoodies drop lock enforcement
             if (isRareHoodiesLocked() && RARE_HOODIES_PRODUCT_IDS.has(itemId)) {
@@ -777,8 +949,10 @@ export default {
 
             if (!product || product.status !== 'AVAILABLE') {
               soldItems.push(itemId);
+              soldLineItems.push({ id: itemId, size: item.size || '', available_stock: 0, reason: 'SOLD_OUT' });
               validatedItems.push({
                 id: itemId,
+                size: item.size || '',
                 name: product?.product_name || item.name || itemId,
                 status: product?.status || 'SOLD_OUT',
                 numeric_price: product?.numeric_price || item.numericPrice || 0,
@@ -786,6 +960,87 @@ export default {
                 reason: 'SOLD_OUT',
                 message: 'Sorry, this item has just sold out.'
               });
+            } else if (product.parsed_size_stock) {
+              const stockMap = product.parsed_size_stock;
+              const anyInStock = Object.values(stockMap).some(v => Number(v) > 0);
+              if (!item.size && item.product_check) {
+                if (!anyInStock) {
+                  soldItems.push(itemId);
+                  validatedItems.push({
+                    id: product.id,
+                    name: product.product_name,
+                    status: 'SOLD_OUT',
+                    numeric_price: product.numeric_price,
+                    size_stock: stockMap,
+                    available: false,
+                    reason: 'SOLD_OUT',
+                    message: 'Sorry, all sizes for this item have sold out.'
+                  });
+                } else {
+                  validatedItems.push({
+                    id: product.id,
+                    name: product.product_name,
+                    status: 'AVAILABLE',
+                    numeric_price: product.numeric_price,
+                    price: product.price,
+                    size_stock: stockMap,
+                    available: true
+                  });
+                }
+                continue;
+              }
+
+              const sizeKey = resolveSizeStockKey(stockMap, item.size);
+              if (!sizeKey) {
+                soldItems.push(itemId);
+                soldLineItems.push({ id: product.id, size: item.size || '', available_stock: 0, reason: 'INVALID_SIZE' });
+                validatedItems.push({
+                  id: product.id,
+                  size: item.size || '',
+                  name: product.product_name,
+                  status: product.status,
+                  numeric_price: product.numeric_price,
+                  size_stock: stockMap,
+                  available: false,
+                  reason: 'INVALID_SIZE',
+                  message: item.size ? `Size ${item.size} is not available for ${product.product_name}.` : 'Please select a size.'
+                });
+                continue;
+              }
+
+              const availStock = stockMap[sizeKey] || 0;
+              if (availStock < requestedQty) {
+                soldItems.push(itemId);
+                soldLineItems.push({ id: product.id, size: sizeKey, available_stock: availStock, reason: availStock === 0 ? 'SOLD_OUT' : 'INSUFFICIENT_STOCK' });
+                validatedItems.push({
+                  id: product.id,
+                  size: sizeKey,
+                  name: product.product_name,
+                  status: availStock === 0 ? 'SOLD_OUT' : 'AVAILABLE',
+                  numeric_price: product.numeric_price,
+                  size_stock: stockMap,
+                  available_stock: availStock,
+                  requested_quantity: requestedQty,
+                  available: false,
+                  reason: availStock === 0 ? 'SOLD_OUT' : 'INSUFFICIENT_STOCK',
+                  message: availStock === 0
+                    ? `Size ${sizeKey} is sold out.`
+                    : `Only ${availStock} unit${availStock === 1 ? '' : 's'} left in size ${sizeKey}.`
+                });
+              } else {
+                validatedItems.push({
+                  id: product.id,
+                  size: sizeKey,
+                  quantity: requestedQty,
+                  available_stock: availStock,
+                  size_stock: stockMap,
+                  name: product.product_name,
+                  status: 'AVAILABLE',
+                  numeric_price: product.numeric_price,
+                  price: product.price,
+                  available: true
+                });
+              }
             } else {
               validatedItems.push({
                 id: product.id,
@@ -803,6 +1058,7 @@ export default {
           valid: (soldItems.length === 0),
           items: validatedItems,
           sold_items: soldItems,
+          sold_line_items: soldLineItems,
           reserved_items: []
         });
       } catch (err) {
@@ -834,16 +1090,16 @@ export default {
           return jsonResponse({ error: 'Invalid or empty items list' }, 400);
         }
 
-        const uniqueItems = deduplicateCartItems(items);
-        if (uniqueItems.length === 0) {
-          return jsonResponse({ error: 'No valid product IDs provided' }, 400);
-        }
-
         // Batched availability + authoritative price verification from Cloudflare D1
         let calculatedSubtotalRupees = 0;
         const authoritativeItems = [];
         if (env.DB) {
-          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, uniqueItems);
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, items);
+          const uniqueItems = mergeCartLineItems(items, dbProducts);
+          if (uniqueItems.length === 0) {
+            return jsonResponse({ error: 'No valid product IDs provided' }, 400);
+          }
+
           for (const item of uniqueItems) {
             if (isRareHoodiesLocked() && RARE_HOODIES_PRODUCT_IDS.has(item.id)) {
               return jsonResponse({
@@ -876,14 +1132,49 @@ export default {
               return jsonResponse({ error: 'Invalid price for item: ' + product.id }, 400);
             }
 
-            calculatedSubtotalRupees += product.numeric_price;
+            let lineQty = 1;
+            let resolvedSize = item.size || '';
+            if (product.parsed_size_stock) {
+              const sizeKey = resolveSizeStockKey(product.parsed_size_stock, item.size);
+              if (!sizeKey) {
+                return jsonResponse({
+                  error: `Please select a valid size (${Object.keys(product.parsed_size_stock).join(', ')}) for ${product.product_name}.`,
+                  invalid_size_product_id: product.id
+                }, 400);
+              }
+              const availStock = product.parsed_size_stock[sizeKey] || 0;
+              lineQty = Math.max(1, parseInt(item.quantity, 10) || 1);
+              if (availStock <= 0) {
+                return jsonResponse({
+                  error: `Sorry, size ${sizeKey} of ${product.product_name} has sold out.`,
+                  sold_items: [product.id],
+                  sold_out_product_id: product.id,
+                  sold_out_size: sizeKey,
+                  sold_out_product_name: product.product_name
+                }, 400);
+              }
+              if (lineQty > availStock) {
+                return jsonResponse({
+                  error: `Only ${availStock} unit${availStock === 1 ? '' : 's'} available in size ${sizeKey} for ${product.product_name}.`,
+                  sold_items: [product.id],
+                  sold_out_product_id: product.id,
+                  sold_out_size: sizeKey,
+                  available_stock: availStock
+                }, 400);
+              }
+              resolvedSize = sizeKey;
+            }
+
+            calculatedSubtotalRupees += product.numeric_price * lineQty;
             authoritativeItems.push({
               ...item,
               id: product.id,
               name: product.product_name,
               category: product.category,
               price: product.price,
-              numericPrice: product.numeric_price
+              numericPrice: product.numeric_price,
+              size: resolvedSize || item.size || '',
+              quantity: lineQty
             });
           }
         } else {
@@ -931,7 +1222,7 @@ export default {
             notes: {
               session_id: sessionId || '',
               payment_method: paymentMethod,
-              product_ids: authoritativeItems.map(i => i.id).join(','),
+              product_ids: authoritativeItems.map(i => i.size ? `${i.id}(${i.size}x${i.quantity || 1})` : i.id).join(',').slice(0, 250),
               product_names: authoritativeItems.map(i => (i.name || i.id || '').slice(0, 30)).join(', ').slice(0, 100),
               product_subtotal: '₹' + calculatedSubtotalRupees,
               shipping_charge: '₹' + shippingChargeRupees + (paymentMethod === 'cod' ? ' (COD Fee)' : ' (FREE)'),
@@ -940,7 +1231,7 @@ export default {
               remaining_cod_amount: '₹' + remainingAmountRupees,
               customer_name: (customer.name || '').slice(0, 40),
               customer_phone: (customer.phone || '').slice(0, 15),
-              items_count: authoritativeItems.length.toString()
+              items_count: authoritativeItems.reduce((sum, i) => sum + (parseInt(i.quantity, 10) || 1), 0).toString()
             }
           })
         });
@@ -1046,7 +1337,6 @@ export default {
         }
 
         const rawItems = data.items || [];
-        const uniqueItems = deduplicateCartItems(rawItems);
         const customer = data.customer || {};
         const sessionId = data.session_id || data.sessionId || null;
         const customerEmail = (customer.email || '').trim();
@@ -1066,20 +1356,27 @@ export default {
         let subtotalAmount = 0;
         const items = [];
         if (env.DB) {
-          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, uniqueItems);
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, rawItems);
+          const uniqueItems = mergeCartLineItems(rawItems, dbProducts);
           for (const item of uniqueItems) {
             const product = dbProducts.get(item.id.toUpperCase());
             if (!product || typeof product.numeric_price !== 'number' || product.numeric_price <= 0) {
               return jsonResponse({ success: false, error: 'Invalid product or pricing data in verification: ' + item.id }, 400);
             }
-            subtotalAmount += product.numeric_price;
+            const qty = product.parsed_size_stock ? Math.max(1, parseInt(item.quantity, 10) || 1) : 1;
+            const resolvedSize = product.parsed_size_stock
+              ? (resolveSizeStockKey(product.parsed_size_stock, item.size) || item.size || '')
+              : (item.size || '');
+            subtotalAmount += product.numeric_price * qty;
             items.push({
               ...item,
               id: product.id,
               name: product.product_name,
               category: product.category,
               price: product.price,
-              numericPrice: product.numeric_price
+              numericPrice: product.numeric_price,
+              size: resolvedSize,
+              quantity: qty
             });
           }
         } else {
@@ -1154,51 +1451,17 @@ export default {
             });
           }
 
-          // 2. AUTOMATIC SOLD_OUT STATUS IN D1 (UNCONDITIONAL FOR VERIFIED PAYMENTS):
-          for (const item of items) {
-            const itemId = item.id || item;
-            if (!itemId) continue;
-            try {
-              await env.DB.prepare(
-                "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
-              ).bind(now, now, itemId).run();
-            } catch (claimErr) {
-              try {
-                await env.DB.prepare("ALTER TABLE products ADD COLUMN sale_source TEXT DEFAULT NULL").run();
-                await env.DB.prepare("ALTER TABLE products ADD COLUMN sold_at TEXT DEFAULT NULL").run();
-                await env.DB.prepare(
-                  "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
-                ).bind(now, now, itemId).run();
-              } catch (alterErr) {
-                await env.DB.prepare(
-                  "UPDATE products SET status = 'SOLD_OUT', updated_at = ? WHERE id = ? COLLATE NOCASE"
-                ).bind(now, itemId).run();
-              }
-            }
-
-            // Convert active reservation to COMPLETED if any
-            try {
-              if (sessionId) {
-                await env.DB.prepare(
-                  "UPDATE product_reservations SET status = 'COMPLETED', updated_at = ? WHERE product_id = ? AND session_id = ? AND status = 'ACTIVE'"
-                ).bind(now, itemId, sessionId).run();
-              } else {
-                await env.DB.prepare(
-                  "UPDATE product_reservations SET status = 'COMPLETED', updated_at = ? WHERE product_id = ? AND status = 'ACTIVE'"
-                ).bind(now, itemId).run();
-              }
-            } catch (resErr) {}
-          }
-
-          // 3. Promote existing PENDING row for razorpay_order_id or insert new CONFIRMED order
+          // 2. Promote existing PENDING row (atomic claim) or insert new CONFIRMED order,
+          //    and decrement inventory ONLY on the winning confirmation transition.
           const existingPending = await env.DB.prepare(
             "SELECT * FROM orders WHERE razorpay_order_id = ? LIMIT 1"
           ).bind(razorpay_order_id).first().catch(() => null);
 
+          let shouldClaimInventory = false;
           if (existingPending) {
             orderId = existingPending.id;
             orderNumber = existingPending.order_number || orderNumber;
-            await env.DB.prepare(`
+            const updRes = await env.DB.prepare(`
               UPDATE orders SET
                 customer_name = ?,
                 customer_phone = ?,
@@ -1217,7 +1480,7 @@ export default {
                 advance_amount = ?,
                 remaining_amount = ?,
                 updated_at = ?
-              WHERE id = ?
+              WHERE id = ? AND order_status != 'CONFIRMED'
             `).bind(
               customer.name || existingPending.customer_name || 'Customer',
               customer.phone || existingPending.customer_phone || '',
@@ -1237,7 +1500,9 @@ export default {
               now,
               existingPending.id
             ).run();
+            shouldClaimInventory = (updRes?.meta?.changes || 0) > 0;
           } else {
+            shouldClaimInventory = true;
             try {
               await env.DB.prepare(`
                 INSERT INTO orders (
@@ -1301,6 +1566,11 @@ export default {
                 now
               ).run();
             }
+          }
+
+          // 3. Decrement per-size stock (CAS) or mark 1-of-1 SOLD_OUT exactly once per order
+          if (shouldClaimInventory) {
+            await claimOrderedInventoryAtomic(env.DB, items, sessionId, now);
           }
 
           // 4. Send Admin Packing Notification Email via Mailjet (Independent & Protected)
@@ -1431,24 +1701,37 @@ export default {
           return jsonResponse({ success: true, paid: false, message: 'No captured payment found yet' });
         }
 
-        // PAYMENT IS CAPTURED! Process order and mark SOLD_OUT immediately
+        // PAYMENT IS CAPTURED! Process order and claim inventory atomically
         const now = new Date().toISOString();
         let orderId = 'ORD_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         let orderNumber = 'ZF-' + Date.now().toString().slice(-6);
-        const rawFinalItems = deduplicateCartItems(items || []);
         const finalCust = customer || {};
         const pMethod = payment_method === 'cod' ? 'COD' : 'ONLINE';
         const pStatus = pMethod === 'COD' ? 'ADVANCE_PAID' : 'PAID';
 
         let subtotalAmount = 0;
         const finalItems = [];
-        if (env.DB && rawFinalItems.length > 0) {
-          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, rawFinalItems);
+        if (env.DB && Array.isArray(items) && items.length > 0) {
+          const dbProducts = await fetchAuthoritativeProductsMap(env.DB, items);
+          const rawFinalItems = mergeCartLineItems(items, dbProducts);
           for (const item of rawFinalItems) {
             const product = dbProducts.get(item.id.toUpperCase());
             const p = product?.numeric_price || 0;
-            subtotalAmount += p;
-            finalItems.push(product ? { ...item, id: product.id, name: product.product_name, category: product.category, price: product.price, numericPrice: p } : item);
+            const qty = product?.parsed_size_stock ? Math.max(1, parseInt(item.quantity, 10) || 1) : 1;
+            const resolvedSize = product?.parsed_size_stock
+              ? (resolveSizeStockKey(product.parsed_size_stock, item.size) || item.size || '')
+              : (item.size || '');
+            subtotalAmount += p * qty;
+            finalItems.push(product ? {
+              ...item,
+              id: product.id,
+              name: product.product_name,
+              category: product.category,
+              price: product.price,
+              numericPrice: p,
+              size: resolvedSize,
+              quantity: qty
+            } : item);
           }
         }
 
@@ -1458,39 +1741,35 @@ export default {
         const remainingAmount = pMethod === 'COD' ? Math.max(0, totalAmount - 199) : 0;
 
         if (env.DB) {
-          // 1. Mark purchased product as SOLD_OUT
-          for (const item of finalItems) {
-            const itemId = item.id || item;
-            if (itemId) {
-              try {
-                await env.DB.prepare(
-                  "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
-                ).bind(now, now, itemId).run();
-              } catch (e) {
-                await env.DB.prepare(
-                  "UPDATE products SET status = 'SOLD_OUT', updated_at = ? WHERE id = ? COLLATE NOCASE"
-                ).bind(now, itemId).run();
-              }
-            }
-          }
-
-          // 2. Insert or update order in D1
+          // 1. Promote pending order atomically before claiming inventory
           const existingPending = await env.DB.prepare(
             "SELECT * FROM orders WHERE razorpay_order_id = ?"
           ).bind(razorpay_order_id).first();
 
+          let inventoryItemsToClaim = finalItems;
+          let shouldClaimInventory = false;
           if (existingPending) {
             orderId = existingPending.id;
             orderNumber = existingPending.order_number || orderNumber;
-            await env.DB.prepare(`
+            try {
+              const pendingParsed = typeof existingPending.products === 'string'
+                ? JSON.parse(existingPending.products)
+                : (existingPending.products || []);
+              if (!inventoryItemsToClaim.length && Array.isArray(pendingParsed)) {
+                inventoryItemsToClaim = pendingParsed;
+              }
+            } catch (e) {}
+            const updRes = await env.DB.prepare(`
               UPDATE orders SET
                 order_status = 'CONFIRMED',
                 payment_status = ?,
                 razorpay_payment_id = ?,
                 updated_at = ?
-              WHERE id = ?
+              WHERE id = ? AND order_status != 'CONFIRMED'
             `).bind(pStatus, successfulPayment.id, now, existingPending.id).run();
+            shouldClaimInventory = (updRes?.meta?.changes || 0) > 0;
           } else {
+            shouldClaimInventory = true;
             await env.DB.prepare(`
               INSERT INTO orders (
                 id, order_number, customer_name, customer_phone, customer_email,
@@ -1520,6 +1799,10 @@ export default {
               now,
               now
             ).run();
+          }
+
+          if (shouldClaimInventory) {
+            await claimOrderedInventoryAtomic(env.DB, inventoryItemsToClaim, null, now);
           }
 
           // 3. Send Mailjet admin + customer notifications if not sent yet
@@ -1621,25 +1904,18 @@ export default {
               const resolvedPaymentStatus = resolvedMethod === 'COD' ? 'ADVANCE_PAID' : 'PAID';
 
               if (!wasAlreadyConfirmed) {
-                for (const p of pList) {
-                  const pid = p.id || p;
-                  if (pid) {
-                    try {
-                      await env.DB.prepare(
-                        "UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE"
-                      ).bind(now, now, pid).run();
-                    } catch (e) {}
-                  }
-                }
-
-                await env.DB.prepare(`
+                const updRes = await env.DB.prepare(`
                   UPDATE orders SET
                     order_status = 'CONFIRMED',
                     payment_status = ?,
                     razorpay_payment_id = ?,
                     updated_at = ?
-                  WHERE id = ?
+                  WHERE id = ? AND order_status != 'CONFIRMED'
                 `).bind(resolvedPaymentStatus, razorpay_payment_id, now, existing.id).run();
+
+                if ((updRes?.meta?.changes || 0) > 0) {
+                  await claimOrderedInventoryAtomic(env.DB, pList, null, now);
+                }
               }
 
               const subtotalVal = Math.max(0, (existing.total_amount || 0) - (existing.shipping_charge || 0));

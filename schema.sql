@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS products (
   description TEXT,
   images TEXT NOT NULL,       -- JSON Array of image paths
   sizes TEXT,                 -- JSON Array of available sizes
+  size_stock TEXT DEFAULT NULL, -- Optional JSON object of per-size stock counts
   display_size TEXT,          -- Display size label (e.g. L, XL, M)
   chest TEXT,                 -- Measurement: Chest width
   length TEXT,                -- Measurement: Length

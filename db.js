@@ -55,7 +55,72 @@ function applyMigrations(db) {
     if (!hasSoldAt) {
       db.exec("ALTER TABLE products ADD COLUMN sold_at TEXT DEFAULT NULL;");
     }
+    const hasSizeStock = prodInfo.some(col => col.name === 'size_stock');
+    if (!hasSizeStock) {
+      db.exec("ALTER TABLE products ADD COLUMN size_stock TEXT DEFAULT NULL;");
+    }
   } catch (e) {}
+}
+
+function parseSizeStock(raw) {
+  if (!raw) return null;
+  let obj = raw;
+  if (typeof raw === 'string') {
+    try { obj = JSON.parse(raw); } catch (e) { return null; }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const entries = Object.entries(obj);
+  if (entries.length === 0) return null;
+  const cleaned = {};
+  for (const [k, v] of entries) {
+    const num = Number(v);
+    cleaned[String(k).trim()] = Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0;
+  }
+  return cleaned;
+}
+
+function resolveSizeStockKey(sizeStockObj, requestedSize) {
+  if (!sizeStockObj || requestedSize === undefined || requestedSize === null) return null;
+  const target = String(requestedSize).trim().toUpperCase();
+  if (!target) return null;
+  for (const k of Object.keys(sizeStockObj)) {
+    if (String(k).trim().toUpperCase() === target) return k;
+  }
+  return null;
+}
+
+function mergeOrderLineItems(db, items) {
+  const seen = new Map();
+  const merged = [];
+  for (const rawItem of (items || [])) {
+    const rawId = typeof rawItem === 'string' ? rawItem : rawItem?.id;
+    const id = String(rawId || '').trim();
+    if (!id) continue;
+    const prod = db.prepare('SELECT id, size_stock FROM products WHERE id = ? COLLATE NOCASE').get(id);
+    const stock = prod ? parseSizeStock(prod.size_stock) : null;
+    const rawSize = typeof rawItem === 'object' && rawItem?.size ? String(rawItem.size).trim() : '';
+    const qtyRaw = typeof rawItem === 'object' ? parseInt(rawItem?.quantity, 10) : 1;
+    const quantity = Number.isFinite(qtyRaw) && qtyRaw > 0 ? qtyRaw : 1;
+
+    if (stock) {
+      const sizeKey = resolveSizeStockKey(stock, rawSize) || rawSize;
+      const lineKey = `${id.toUpperCase()}::${sizeKey.toUpperCase()}`;
+      if (seen.has(lineKey)) {
+        seen.get(lineKey).quantity += quantity;
+        continue;
+      }
+      const entry = typeof rawItem === 'string' ? { id, size: sizeKey, quantity } : { ...rawItem, id, size: sizeKey, quantity };
+      seen.set(lineKey, entry);
+      merged.push(entry);
+    } else {
+      const upper = id.toUpperCase();
+      if (seen.has(upper)) continue;
+      const entry = typeof rawItem === 'string' ? { id, quantity: 1 } : { ...rawItem, id, quantity: 1 };
+      seen.set(upper, entry);
+      merged.push(entry);
+    }
+  }
+  return merged;
 }
 
 function shouldInit() {
@@ -113,7 +178,8 @@ function getAllProducts(options = {}) {
   return rows.map(row => ({
     ...row,
     images: typeof row.images === 'string' ? JSON.parse(row.images) : row.images,
-    sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes
+    sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes,
+    size_stock: parseSizeStock(row.size_stock)
   }));
 }
 
@@ -122,14 +188,15 @@ function getAllProducts(options = {}) {
  */
 function getProductById(id) {
   const db = getDb();
-  const stmt = db.prepare('SELECT * FROM products WHERE id = ?');
+  const stmt = db.prepare('SELECT * FROM products WHERE id = ? COLLATE NOCASE');
   const row = stmt.get(id);
   if (!row) return null;
 
   return {
     ...row,
     images: typeof row.images === 'string' ? JSON.parse(row.images) : row.images,
-    sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes
+    sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes,
+    size_stock: parseSizeStock(row.size_stock)
   };
 }
 
@@ -145,29 +212,76 @@ function purgeExpiredReservations(db) {
 /**
  * Check product availability considering 1-of-1 status
  */
-function checkProductsAvailability(productIds) {
+function checkProductsAvailability(productIdsOrItems) {
   const db = getDb();
-  if (!Array.isArray(productIds) || productIds.length === 0) {
-    return { available: true, soldItems: [] };
+  if (!Array.isArray(productIdsOrItems) || productIdsOrItems.length === 0) {
+    return { available: true, soldItems: [], soldLineItems: [], reservedItems: [] };
   }
 
+  const normalized = mergeOrderLineItems(db, productIdsOrItems);
   const soldItems = [];
+  const soldLineItems = [];
 
-  for (const pid of productIds) {
-    const product = db.prepare('SELECT id, product_name, status, numeric_price, price FROM products WHERE id = ?').get(pid);
+  for (const item of normalized) {
+    const pid = item.id;
+    const requestedQty = Math.max(1, parseInt(item.quantity, 10) || 1);
+    const product = db.prepare('SELECT id, product_name, status, numeric_price, price, size_stock FROM products WHERE id = ? COLLATE NOCASE').get(pid);
     if (!product || product.status !== 'AVAILABLE') {
       soldItems.push({
         id: pid,
+        size: item.size || '',
         name: product?.product_name || pid,
         status: product?.status || 'SOLD_OUT',
+        reason: 'SOLD_OUT',
         message: 'Sorry, this item has just sold out.'
       });
+      soldLineItems.push({ id: pid, size: item.size || '', available_stock: 0, reason: 'SOLD_OUT' });
+      continue;
+    }
+
+    const stockMap = parseSizeStock(product.size_stock);
+    if (stockMap) {
+      const anyInStock = Object.values(stockMap).some(v => Number(v) > 0);
+      if (!item.size && item.product_check) {
+        if (!anyInStock) {
+          soldItems.push({ id: product.id, name: product.product_name, status: 'SOLD_OUT', reason: 'SOLD_OUT', message: 'Sorry, all sizes have sold out.' });
+        }
+        continue;
+      }
+      const sizeKey = resolveSizeStockKey(stockMap, item.size);
+      if (!sizeKey) {
+        soldItems.push({
+          id: product.id,
+          size: item.size || '',
+          name: product.product_name,
+          status: product.status,
+          reason: 'INVALID_SIZE',
+          message: item.size ? `Size ${item.size} is not available.` : 'Please select a size.'
+        });
+        soldLineItems.push({ id: product.id, size: item.size || '', available_stock: 0, reason: 'INVALID_SIZE' });
+        continue;
+      }
+      const availStock = stockMap[sizeKey] || 0;
+      if (availStock < requestedQty) {
+        const reason = availStock === 0 ? 'SOLD_OUT' : 'INSUFFICIENT_STOCK';
+        soldItems.push({
+          id: product.id,
+          size: sizeKey,
+          name: product.product_name,
+          status: availStock === 0 ? 'SOLD_OUT' : 'AVAILABLE',
+          available_stock: availStock,
+          reason,
+          message: availStock === 0 ? `Size ${sizeKey} is sold out.` : `Only ${availStock} left in size ${sizeKey}.`
+        });
+        soldLineItems.push({ id: product.id, size: sizeKey, available_stock: availStock, reason });
+      }
     }
   }
 
   return {
     available: (soldItems.length === 0),
     soldItems,
+    soldLineItems,
     reservedItems: []
   };
 }
@@ -209,7 +323,7 @@ function confirmOrderAndMarkSoldOut(orderData) {
   const now = new Date().toISOString();
 
   const rawProducts = orderData.products || orderData.items || [];
-  const productIds = rawProducts.map(p => p.id).filter(Boolean);
+  const mergedItems = mergeOrderLineItems(db, rawProducts);
   const sessionId = orderData.session_id || orderData.sessionId || null;
 
   // Run in a transaction
@@ -230,13 +344,40 @@ function confirmOrderAndMarkSoldOut(orderData) {
       }
     }
 
-    // 2. Double check and atomically claim products with conditional UPDATE
-    if (productIds.length > 0) {
-      for (const pid of productIds) {
-        const updateStmt = db.prepare("UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? AND status = 'AVAILABLE'");
-        const result = updateStmt.run(now, now, pid);
-        if (result.changes === 0) {
-          throw new Error('Sorry, this item has just sold out.');
+    // 2. Double check and atomically claim products with conditional UPDATE / CAS
+    if (mergedItems.length > 0) {
+      for (const item of mergedItems) {
+        const pid = item.id;
+        const requestedQty = Math.max(1, parseInt(item.quantity, 10) || 1);
+        const row = db.prepare('SELECT id, status, size_stock, product_name FROM products WHERE id = ? COLLATE NOCASE').get(pid);
+        const currentStock = row ? parseSizeStock(row.size_stock) : null;
+
+        if (currentStock) {
+          const sizeKey = resolveSizeStockKey(currentStock, item.size);
+          if (!sizeKey) {
+            throw new Error(`Please select a valid size for ${row.product_name || pid}.`);
+          }
+          const beforeQty = currentStock[sizeKey] || 0;
+          if (beforeQty < requestedQty || row.status !== 'AVAILABLE') {
+            throw new Error(beforeQty === 0
+              ? `Sorry, size ${sizeKey} of ${row.product_name || pid} has sold out.`
+              : `Only ${beforeQty} units left in size ${sizeKey}.`);
+          }
+          const nextStock = { ...currentStock, [sizeKey]: beforeQty - requestedQty };
+          const anyLeft = Object.values(nextStock).some(v => Number(v) > 0);
+          const nextStatus = anyLeft ? 'AVAILABLE' : 'SOLD_OUT';
+          const result = db.prepare(
+            `UPDATE products SET size_stock = ?, status = ?, ${nextStatus === 'SOLD_OUT' ? "sale_source = 'WEBSITE', sold_at = ?," : ''} updated_at = ? WHERE id = ? COLLATE NOCASE AND size_stock = ?`
+          ).run(...(nextStatus === 'SOLD_OUT' ? [JSON.stringify(nextStock), nextStatus, now, now, row.id, row.size_stock] : [JSON.stringify(nextStock), nextStatus, now, row.id, row.size_stock]));
+          if (result.changes === 0) {
+            throw new Error('Sorry, stock changed concurrently. Please try again.');
+          }
+        } else {
+          const updateStmt = db.prepare("UPDATE products SET status = 'SOLD_OUT', sale_source = 'WEBSITE', sold_at = ?, updated_at = ? WHERE id = ? COLLATE NOCASE AND status = 'AVAILABLE'");
+          const result = updateStmt.run(now, now, pid);
+          if (result.changes === 0) {
+            throw new Error('Sorry, this item has just sold out.');
+          }
         }
 
         // Complete any active reservation for this product

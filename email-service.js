@@ -66,9 +66,11 @@ function generateAdminOrderEmailHtml(order) {
   const packingItemsHtml = products.map((item, idx) => {
     const pid = String(item.id || '1-OF-1');
     const pname = item.product_name || item.name || 'Curated Vintage Item';
-    const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : 'JACKETS')).toUpperCase();
-    const pqty = item.quantity || 1;
-    const pprice = item.numeric_price ? formatINR(item.numeric_price) : (item.price ? (typeof item.price === 'number' ? formatINR(item.price) : item.price) : 'N/A');
+    const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : (pid.startsWith('ZP') ? 'PANTS' : 'JACKETS'))).toUpperCase();
+    const psize = String(item.size || item.displaySize || item.display_size || '').trim();
+    const pqty = Math.max(1, parseInt(item.quantity || 1, 10) || 1);
+    const unitNum = typeof item.numeric_price === 'number' ? item.numeric_price : (typeof item.numericPrice === 'number' ? item.numericPrice : null);
+    const pprice = unitNum !== null ? formatINR(unitNum * pqty) : (item.price ? (typeof item.price === 'number' ? formatINR(item.price) : item.price) : 'N/A');
 
     return `
       <div style="background: #ffffff; border: 1px solid #e5e5e5; border-left: 4px solid #c89d55; padding: 14px 16px; margin-bottom: 12px; border-radius: 4px;">
@@ -81,6 +83,7 @@ function generateAdminOrderEmailHtml(order) {
               <span style="display: inline-block; background: #f0f0f0; color: #333333; font-family: 'Courier New', Courier, monospace; font-size: 11px; font-weight: bold; letter-spacing: 0.05em; padding: 3px 6px; border-radius: 2px; margin-left: 6px;">
                 ${pcat}
               </span>
+              ${psize ? `<span style="display: inline-block; background: #fef3c7; color: #92400e; font-family: 'Courier New', Courier, monospace; font-size: 11px; font-weight: bold; letter-spacing: 0.05em; padding: 3px 6px; border-radius: 2px; margin-left: 6px;">SIZE: ${psize}</span>` : ''}
             </td>
           </tr>
           <tr>
@@ -90,7 +93,7 @@ function generateAdminOrderEmailHtml(order) {
           </tr>
           <tr>
             <td style="font-size: 13px; color: #666666;">
-              <strong>Quantity:</strong> ${pqty} &nbsp;|&nbsp; <strong>Price:</strong> <span style="font-family: 'Courier New', Courier, monospace; color: #111111; font-weight: bold;">${pprice}</span>
+              ${psize ? `<strong>Size:</strong> ${psize} &nbsp;|&nbsp; ` : ''}<strong>Quantity:</strong> ${pqty} &nbsp;|&nbsp; <strong>Price:</strong> <span style="font-family: 'Courier New', Courier, monospace; color: #111111; font-weight: bold;">${pprice}</span>
             </td>
           </tr>
         </table>
@@ -102,9 +105,11 @@ function generateAdminOrderEmailHtml(order) {
   const orderTableRows = products.map(item => {
     const pid = String(item.id || '1-OF-1');
     const pname = item.product_name || item.name || 'Curated Vintage Item';
-    const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : 'JACKETS')).toUpperCase();
-    const pqty = item.quantity || 1;
-    const pprice = item.numeric_price ? formatINR(item.numeric_price) : (item.price ? (typeof item.price === 'number' ? formatINR(item.price) : item.price) : 'N/A');
+    const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : (pid.startsWith('ZP') ? 'PANTS' : 'JACKETS'))).toUpperCase();
+    const psize = String(item.size || item.displaySize || item.display_size || '').trim();
+    const pqty = Math.max(1, parseInt(item.quantity || 1, 10) || 1);
+    const unitNum = typeof item.numeric_price === 'number' ? item.numeric_price : (typeof item.numericPrice === 'number' ? item.numericPrice : null);
+    const pprice = unitNum !== null ? formatINR(unitNum * pqty) : (item.price ? (typeof item.price === 'number' ? formatINR(item.price) : item.price) : 'N/A');
 
     return `
       <tr>
@@ -113,7 +118,7 @@ function generateAdminOrderEmailHtml(order) {
         </td>
         <td style="padding: 12px 10px; border-bottom: 1px solid #eeeeee; font-size: 13px; color: #222222;">
           <div style="font-weight: 600;">${pname}</div>
-          <div style="font-size: 11px; color: #888888; text-transform: uppercase; font-family: 'Courier New', Courier, monospace;">${pcat}</div>
+          <div style="font-size: 11px; color: #888888; text-transform: uppercase; font-family: 'Courier New', Courier, monospace;">${pcat}${psize ? ' · SIZE: ' + psize : ''}</div>
         </td>
         <td style="padding: 12px 10px; border-bottom: 1px solid #eeeeee; font-size: 13px; text-align: center; color: #444444; font-family: 'Courier New', Courier, monospace;">
           ${pqty}
@@ -409,9 +414,12 @@ function generateAdminOrderEmailText(order) {
   const itemsText = products.map((item, i) => {
     const pid = String(item.id || '1-OF-1');
     const pname = item.product_name || item.name || 'Vintage Piece';
-    const pcat = item.category || 'VINTAGE';
-    const pprice = item.numeric_price ? formatINR(item.numeric_price) : (item.price || 'N/A');
-    return `[${i + 1}] PRODUCT ID: ${pid} | ${pname} (${pcat}) | Price: ${pprice}`;
+    const pcat = (item.category || (pid.startsWith('ZP') ? 'PANTS' : (pid.startsWith('ZH') ? 'HOODIES' : 'VINTAGE'))).toUpperCase();
+    const psize = String(item.size || item.displaySize || item.display_size || '').trim();
+    const pqty = Math.max(1, parseInt(item.quantity || 1, 10) || 1);
+    const unitNum = typeof item.numeric_price === 'number' ? item.numeric_price : (typeof item.numericPrice === 'number' ? item.numericPrice : null);
+    const pprice = unitNum !== null ? formatINR(unitNum * pqty) : (item.price || 'N/A');
+    return `[${i + 1}] PRODUCT ID: ${pid} | ${pname} (${pcat})${psize ? ' | Size: ' + psize : ''} | Qty: ${pqty} | Price: ${pprice}`;
   }).join('\n');
 
   return `
@@ -614,9 +622,11 @@ function generateCustomerOrderEmailHtml(order) {
   const productsHtml = products.map((item, idx) => {
     const pid = item.id || '1-OF-1';
     const pname = item.product_name || item.name || 'Curated Vintage Item';
-    const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : 'JACKETS')).toUpperCase();
-    const pqty = item.quantity || 1;
-    const pprice = item.numeric_price ? formatINR(item.numeric_price) : (item.price ? (typeof item.price === 'number' ? formatINR(item.price) : item.price) : 'N/A');
+    const pcat = (item.category || (pid.startsWith('ZH') || pid.toLowerCase().includes('hoodie') ? 'HOODIES' : (pid.startsWith('ZP') ? 'PANTS' : 'JACKETS'))).toUpperCase();
+    const psize = String(item.size || item.displaySize || item.display_size || '').trim();
+    const pqty = Math.max(1, parseInt(item.quantity || 1, 10) || 1);
+    const unitNum = typeof item.numeric_price === 'number' ? item.numeric_price : (typeof item.numericPrice === 'number' ? item.numericPrice : null);
+    const pprice = unitNum !== null ? formatINR(unitNum * pqty) : (item.price ? (typeof item.price === 'number' ? formatINR(item.price) : item.price) : 'N/A');
 
     return `
       <tr>
@@ -628,7 +638,7 @@ function generateCustomerOrderEmailHtml(order) {
             ${pname}
           </div>
           <div style="font-size: 11px; color: #71717a; font-family: 'Courier New', Courier, monospace; text-transform: uppercase; margin-top: 2px;">
-            CATEGORY: ${pcat}
+            CATEGORY: ${pcat}${psize ? ' · SIZE: ' + psize : ''}
           </div>
         </td>
         <td style="padding: 14px 10px; border-bottom: 1px solid #eeeeee; font-size: 13px; text-align: center; color: #444444; font-family: 'Courier New', Courier, monospace; vertical-align: top;">
@@ -880,9 +890,12 @@ function generateCustomerOrderEmailText(order) {
   const itemsText = products.map((item, i) => {
     const pid = item.id || '1-OF-1';
     const pname = item.product_name || item.name || 'Vintage Piece';
-    const pcat = item.category || 'VINTAGE';
-    const pprice = item.numeric_price ? formatINR(item.numeric_price) : (item.price || 'N/A');
-    return `[${i + 1}] ID: ${pid} | ${pname} (${pcat}) | Qty: ${item.quantity || 1} | Price: ${pprice}`;
+    const pcat = item.category || (String(pid).startsWith('ZP') ? 'PANTS' : 'VINTAGE');
+    const psize = String(item.size || item.displaySize || item.display_size || '').trim();
+    const pqty = Math.max(1, parseInt(item.quantity || 1, 10) || 1);
+    const unitNum = typeof item.numeric_price === 'number' ? item.numeric_price : (typeof item.numericPrice === 'number' ? item.numericPrice : null);
+    const pprice = unitNum !== null ? formatINR(unitNum * pqty) : (item.price || 'N/A');
+    return `[${i + 1}] ID: ${pid} | ${pname} (${pcat})${psize ? ' | Size: ' + psize : ''} | Qty: ${pqty} | Price: ${pprice}`;
   }).join('\n');
 
   return `
