@@ -1404,5 +1404,53 @@
       "34": 3,
       "36": 3
     }
+  },
+  "ZF-133": {
+    "name": "California 1949 Reversible Sherpa Fleece & Quilted Puffer Jacket — Jet Black & Cream",
+    "price": "₹1,699",
+    "numericPrice": 1699,
+    "status": "available"
+  },
+  "ZF-134": {
+    "name": "Champion Tech-Fill Baffled Stand-Collar Puffer Jacket — Obsidian Black",
+    "price": "₹1,299",
+    "numericPrice": 1299,
+    "status": "available"
+  },
+  "ZF-135": {
+    "name": "Horizontal-Quilted Stand-Collar Lightweight Puffer Jacket — Deep Midnight Navy",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-136": {
+    "name": "Calvin Klein Hooded Quilted Puffer Jacket — Military Olive Green",
+    "price": "₹1,299",
+    "numericPrice": 1299,
+    "status": "available"
+  },
+  "ZF-137": {
+    "name": "New Balance × TYAKASHA Shando Hooded Padded Utility Parka — Washed Charcoal Black",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-138": {
+    "name": "XTEP Sports Tartan-Lined Full-Zip Hooded Puffer Jacket — Sunburst Yellow",
+    "price": "₹1,299",
+    "numericPrice": 1299,
+    "status": "available"
+  },
+  "ZF-139": {
+    "name": "Micro-Houndstooth Check Rib-Trim Padded Bomber Jacket — Charcoal Black",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
+  },
+  "ZF-140": {
+    "name": "Minimalist Matte Rib-Collar Padded Flight Bomber Jacket — Chalk White",
+    "price": "₹1,199",
+    "numericPrice": 1199,
+    "status": "available"
   }
 }
