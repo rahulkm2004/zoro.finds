@@ -2,7 +2,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
-/catalogue.6678eb40.js
+/catalogue.eaedf125.js
   Cache-Control: public, max-age=31536000, immutable
 /images/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400

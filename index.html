@@ -1806,9 +1806,79 @@ body {
 }
 
 .buy-btn.add-to-cart-btn {
+  position: relative;
+  overflow: hidden;
   background: var(--white);
   color: var(--black);
   border: 1.5px solid var(--black);
+}
+
+.buy-btn.add-to-cart-btn::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -75%;
+  width: 55%;
+  height: 140%;
+  background: linear-gradient(105deg, transparent 0%, rgba(212, 175, 55, 0.34) 45%, rgba(255, 255, 255, 0.72) 52%, transparent 100%);
+  transform: skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.buy-btn.add-to-cart-btn.is-ny-celebrate::after {
+  animation: nyButtonShimmer 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes nyButtonShimmer {
+  0% { left: -75%; opacity: 0; }
+  20% { opacity: 1; }
+  100% { left: 135%; opacity: 0; }
+}
+
+.nav-cart-btn.is-ny-cart-glow {
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.75), 0 0 14px rgba(212, 175, 55, 0.4);
+  transition: box-shadow 0.45s ease;
+}
+
+.ny-sparkle-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+.ny-sparkle-star {
+  position: fixed;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+  will-change: transform, opacity;
+  animation: nySparkleBurst var(--ny-dur, 720ms) cubic-bezier(0.16, 1, 0.3, 1) var(--ny-delay, 0ms) forwards;
+}
+
+@keyframes nySparkleBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.25) rotate(-18deg);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--ny-dx, 0px) * 0.42), calc(-50% + var(--ny-dy, 0px) * 0.42)) scale(1.08) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--ny-dx, 0px)), calc(-50% + var(--ny-dy, 0px))) scale(0.3) rotate(48deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buy-btn.add-to-cart-btn.is-ny-celebrate::after,
+  .ny-sparkle-star {
+    animation: none !important;
+    opacity: 0 !important;
+  }
 }
 
 .buy-btn.add-to-cart-btn:hover {
@@ -8340,9 +8410,9 @@ function isRareHoodiesReleased() {
 ========================================================================= */
 function renderWinterJacketsDropBannerHTML() {
   return `
-    <div class="drop-countdown-hero" role="region" aria-label="STREETWEAR BANGERS">
+    <div class="drop-countdown-hero" role="region" aria-label="2026 LAST DROP">
       <div class="drop-countdown-inner">
-        <h2 class="drop-countdown-title">STREETWEAR BANGERS</h2>
+        <h2 class="drop-countdown-title">2026 LAST DROP</h2>
       </div>
     </div>
   `;
@@ -11112,27 +11182,119 @@ function requireModalSizeSelection(p) {
   return activeModalSelectedSize;
 }
 
+let _nySparkleLayerTimer = null;
+let _nySparkleLastAt = 0;
+let _addCurrentProductLock = false;
+
+function triggerNewYearCartSparkle(btn) {
+  const now = performance.now();
+  if (now - _nySparkleLastAt < 280) return;
+  _nySparkleLastAt = now;
+
+  if (btn) {
+    btn.classList.remove("is-ny-celebrate");
+    void btn.offsetWidth;
+    btn.classList.add("is-ny-celebrate");
+    clearTimeout(btn._nyCelebrateTimer);
+    btn._nyCelebrateTimer = setTimeout(() => {
+      if (btn) btn.classList.remove("is-ny-celebrate");
+    }, 760);
+  }
+
+  const cartBtn = document.querySelector(".nav-cart-btn");
+  if (cartBtn) {
+    cartBtn.classList.remove("is-ny-cart-glow");
+    void cartBtn.offsetWidth;
+    cartBtn.classList.add("is-ny-cart-glow");
+    clearTimeout(cartBtn._nyGlowTimer);
+    cartBtn._nyGlowTimer = setTimeout(() => {
+      cartBtn.classList.remove("is-ny-cart-glow");
+    }, 780);
+  }
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  const oldLayer = document.getElementById("nySparkleLayer");
+  if (oldLayer) oldLayer.remove();
+  clearTimeout(_nySparkleLayerTimer);
+
+  const rect = (btn && btn.getBoundingClientRect) ? btn.getBoundingClientRect() : null;
+  if (!rect || rect.width <= 0 || rect.height <= 0) return;
+
+  const layer = document.createElement("div");
+  layer.id = "nySparkleLayer";
+  layer.className = "ny-sparkle-layer";
+  layer.setAttribute("aria-hidden", "true");
+
+  const sparks = [
+    { x: 0.14, y: 0.18, dx: -18, dy: -26, size: 12, color: "#D4AF37", delay: 0, dur: 680, kind: "star" },
+    { x: 0.28, y: 0.10, dx: -8,  dy: -34, size: 9,  color: "#F59E0B", delay: 45, dur: 640, kind: "dot" },
+    { x: 0.50, y: 0.08, dx: 2,   dy: -32, size: 13, color: "#FDE68A", delay: 25, dur: 720, kind: "star" },
+    { x: 0.74, y: 0.14, dx: 14,  dy: -28, size: 10, color: "#D4AF37", delay: 65, dur: 680, kind: "star" },
+    { x: 0.90, y: 0.28, dx: 22,  dy: -16, size: 8,  color: "#F59E0B", delay: 40, dur: 620, kind: "dot" },
+    { x: 0.86, y: 0.84, dx: 20,  dy: 20,  size: 11, color: "#D4AF37", delay: 55, dur: 690, kind: "star" },
+    { x: 0.62, y: 0.92, dx: 6,   dy: 24,  size: 8,  color: "#FDE68A", delay: 80, dur: 610, kind: "dot" },
+    { x: 0.20, y: 0.88, dx: -16, dy: 22,  size: 11, color: "#D4AF37", delay: 35, dur: 670, kind: "star" },
+    { x: 0.08, y: 0.54, dx: -24, dy: -4,  size: 9,  color: "#FDE68A", delay: 75, dur: 630, kind: "dot" }
+  ];
+
+  const frag = document.createDocumentFragment();
+  for (const s of sparks) {
+    const el = document.createElement("span");
+    el.className = "ny-sparkle-star";
+    el.style.left = Math.round(rect.left + rect.width * s.x) + "px";
+    el.style.top = Math.round(rect.top + rect.height * s.y) + "px";
+    el.style.width = s.size + "px";
+    el.style.height = s.size + "px";
+    el.style.setProperty("--ny-dx", s.dx + "px");
+    el.style.setProperty("--ny-dy", s.dy + "px");
+    el.style.setProperty("--ny-delay", s.delay + "ms");
+    el.style.setProperty("--ny-dur", s.dur + "ms");
+    el.innerHTML = s.kind === "star"
+      ? `<svg viewBox="0 0 24 24" width="${s.size}" height="${s.size}" fill="${s.color}" aria-hidden="true"><path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4Z"/></svg>`
+      : `<svg viewBox="0 0 12 12" width="${s.size}" height="${s.size}" fill="${s.color}" aria-hidden="true"><circle cx="6" cy="6" r="3.4"/></svg>`;
+    frag.appendChild(el);
+  }
+  layer.appendChild(frag);
+  document.body.appendChild(layer);
+
+  _nySparkleLayerTimer = setTimeout(() => {
+    const cur = document.getElementById("nySparkleLayer");
+    if (cur) cur.remove();
+  }, 850);
+}
+
 async function addCurrentProductToCart() {
-  if (!activeModalProduct) return;
+  if (_addCurrentProductLock || !activeModalProduct) return;
   const p = activeModalProduct;
   if (p.status === "sold") return;
 
   const size = requireModalSizeSelection(p);
   if (!size) return;
 
-  const added = await addToCart(p.id, size, false, false);
+  _addCurrentProductLock = true;
+  let added = false;
+  try {
+    added = await addToCart(p.id, size, false, false);
+  } finally {
+    _addCurrentProductLock = false;
+  }
   if (!added) return;
 
   const btn = document.getElementById("modalAddToCartBtn");
   if (btn) {
-    const originalText = btn.innerHTML;
+    triggerNewYearCartSparkle(btn);
+    if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.innerHTML;
     btn.innerHTML = "✓ ADDED TO BAG";
     btn.style.background = "#eefbf2";
     btn.style.borderColor = "#20BA5A";
     btn.style.color = "#15803d";
-    setTimeout(() => {
-      if (btn) {
-        btn.innerHTML = originalText;
+    clearTimeout(btn._resetLabelTimer);
+    btn._resetLabelTimer = setTimeout(() => {
+      if (btn && btn.dataset.origLabel) {
+        btn.innerHTML = btn.dataset.origLabel;
         btn.style.background = "";
         btn.style.borderColor = "";
         btn.style.color = "";
