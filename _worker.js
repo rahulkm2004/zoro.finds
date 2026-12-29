@@ -802,8 +802,12 @@ export default {
       try {
         const category = url.searchParams.get('category');
         const status = url.searchParams.get('status');
+        const isSummary = url.searchParams.get('summary') === '1';
 
-        let query = 'SELECT * FROM products';
+        const selectCols = isSummary
+          ? 'id, category, status, size_stock'
+          : '*';
+        let query = `SELECT ${selectCols} FROM products`;
         const params = [];
         const conditions = [];
 
@@ -825,12 +829,19 @@ export default {
 
         const { results } = await env.DB.prepare(query).bind(...params).all();
 
-        let formatted = results.map(row => ({
-          ...row,
-          images: typeof row.images === 'string' ? JSON.parse(row.images) : row.images,
-          sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes,
-          size_stock: parseSizeStock(row.size_stock)
-        }));
+        let formatted = isSummary
+          ? results.map(row => ({
+              id: row.id,
+              category: row.category,
+              status: row.status,
+              size_stock: parseSizeStock(row.size_stock)
+            }))
+          : results.map(row => ({
+              ...row,
+              images: typeof row.images === 'string' ? JSON.parse(row.images) : row.images,
+              sizes: typeof row.sizes === 'string' ? JSON.parse(row.sizes) : row.sizes,
+              size_stock: parseSizeStock(row.size_stock)
+            }));
 
         // Scheduled access: exclude unreleased 8 Rare Hoodies before 5:40 PM IST
         if (isRareHoodiesLocked()) {
@@ -1982,14 +1993,25 @@ export default {
 
     if (env.ASSETS) {
       const assetRes = await env.ASSETS.fetch(request);
-      if (assetRes.ok && pathname.startsWith('/images/')) {
-        const headers = new Headers(assetRes.headers);
-        headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000');
-        return new Response(assetRes.body, {
-          status: assetRes.status,
-          statusText: assetRes.statusText,
-          headers
-        });
+      if (assetRes.ok) {
+        if (/^\/catalogue\.[a-f0-9]+\.js$/i.test(pathname)) {
+          const headers = new Headers(assetRes.headers);
+          headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+          return new Response(assetRes.body, {
+            status: assetRes.status,
+            statusText: assetRes.statusText,
+            headers
+          });
+        }
+        if (pathname.startsWith('/images/')) {
+          const headers = new Headers(assetRes.headers);
+          headers.set('Cache-Control', 'public, max-age=2592000, stale-while-revalidate=86400');
+          return new Response(assetRes.body, {
+            status: assetRes.status,
+            statusText: assetRes.statusText,
+            headers
+          });
+        }
       }
       return assetRes;
     }

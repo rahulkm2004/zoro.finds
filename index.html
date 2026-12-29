@@ -6,18 +6,13 @@
 <meta name="description" content="ZORO.FINDS — Curated one-of-one vintage archive featuring rare jackets, hoodies, premium pieces, and wide-leg pants with Pan-India shipping.">
 <title>ZORO.FINDS — Curated Vintage & 1-of-1 Thrift Archive</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23080808'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Arial Black,sans-serif' font-weight='900' font-size='36' fill='%23ffffff'%3EZ%3C/text%3E%3C/svg%3E">
-<!-- Meta Pixel Code -->
+<!-- Meta Pixel Code (Deferred after hero render; queue preserves every event) -->
 <script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
+!function(f){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);if(arguments&&arguments[0]==='track'&&arguments[1]!=='PageView'&&typeof f.__loadFbPixel==='function')f.__loadFbPixel();};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];}(window);
 fbq('init', '28304052189213734');
 fbq('track', 'PageView');
+window.__loadFbPixel=function(){if(window.__fbLoaded)return;window.__fbLoaded=true;var s=document.createElement('script');s.async=true;s.src='https://connect.facebook.net/en_US/fbevents.js';document.head.appendChild(s);};
+if(document.readyState==='complete'){setTimeout(window.__loadFbPixel,1500);}else{window.addEventListener('load',function(){if(typeof requestIdleCallback==='function'){requestIdleCallback(function(){setTimeout(window.__loadFbPixel,900);},{timeout:2200});}else{setTimeout(window.__loadFbPixel,1500);}},{once:true});}
 </script>
 <noscript><img height="1" width="1" style="display:none"
 src="https://www.facebook.com/tr?id=28304052189213734&ev=PageView&noscript=1"
@@ -25,7 +20,6 @@ src="https://www.facebook.com/tr?id=28304052189213734&ev=PageView&noscript=1"
 <!-- End Meta Pixel Code -->
 <link rel="preload" as="image" href="images/webp/hero-cover-900.webp" media="(max-width: 900px)" type="image/webp" fetchpriority="high">
 <link rel="preload" as="image" href="images/webp/hero-cover-1600.webp" media="(min-width: 901px)" type="image/webp" fetchpriority="high">
-<link rel="preconnect" href="https://checkout.razorpay.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -1162,6 +1156,8 @@ body {
   color: inherit;
   display: flex;
   flex-direction: column;
+  content-visibility: auto;
+  contain-intrinsic-size: 300px 440px;
   transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease, border-color 0.2s ease;
   text-align: left;
 }
@@ -8739,6 +8735,56 @@ function optImgUrl(src) {
   return normalized;
 }
 
+function optCardImgUrl(src) {
+  if (!src || typeof src !== "string") return src;
+  const normalized = src.trim();
+  if (typeof window.__CARD_THUMBS__ !== "undefined" && window.__CARD_THUMBS__.has(normalized)) {
+    return normalized.replace(/^images\//, "images/thumbs/").replace(/\.jpg$/i, ".webp");
+  }
+  return optImgUrl(normalized);
+}
+
+let _catalogueLoadPromise = null;
+function applySummaryStatuses() {
+  const map = window.__summaryStatusMap;
+  if (!map || !map.size) return;
+  const isSold = (p) => p.status === "SOLD_OUT" || p.status === "sold" || p.status === "sold_out";
+  const applyList = (arr) => {
+    for (let i = 0; i < arr.length; i++) {
+      const row = map.get(arr[i].id);
+      if (row) {
+        arr[i].status = row.status === "SOLD_OUT" || row.status === "sold" ? "sold" : (row.status === "ARCHIVED" ? "archived" : "available");
+        if (row.size_stock && typeof row.size_stock === "object") arr[i].sizeStock = row.size_stock;
+      }
+    }
+    return [...arr.filter(p => !isSold(p)), ...arr.filter(p => isSold(p))];
+  };
+  if (PRODUCTS.length) PRODUCTS = applyList(PRODUCTS);
+  if (HOODIES.length) HOODIES = applyList(HOODIES);
+  if (PREMIUM.length) PREMIUM = applyList(PREMIUM);
+  if (PANTS.length) PANTS = applyList(PANTS);
+}
+
+function ensureCatalogueLoaded() {
+  if (!window.__CATALOGUE_SRC__ || window.__catalogueLoaded) {
+    return Promise.resolve(true);
+  }
+  if (_catalogueLoadPromise) return _catalogueLoadPromise;
+  _catalogueLoadPromise = new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = window.__CATALOGUE_SRC__;
+    s.async = true;
+    s.onload = () => {
+      window.__catalogueLoaded = true;
+      applySummaryStatuses();
+      resolve(true);
+    };
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+  });
+  return _catalogueLoadPromise;
+}
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -8753,6 +8799,12 @@ let _razorpayLoadPromise = null;
 function ensureRazorpaySDK(timeoutMs = 12000) {
   if (typeof window.Razorpay !== "undefined") return Promise.resolve(true);
   if (_razorpayLoadPromise) return _razorpayLoadPromise;
+  if (!document.querySelector('link[href="https://checkout.razorpay.com"]')) {
+    const pc = document.createElement("link");
+    pc.rel = "preconnect";
+    pc.href = "https://checkout.razorpay.com";
+    document.head.appendChild(pc);
+  }
   _razorpayLoadPromise = new Promise((resolve) => {
     const existing = document.querySelector('script[src*="checkout.razorpay.com"]');
     const script = existing || document.createElement("script");
@@ -9136,6 +9188,7 @@ function updateCartBadges() {
 
 async function openCartDrawer() {
   closeContactPopup();
+  await ensureCatalogueLoaded();
   renderCartDrawer();
   cartBackdrop.classList.add("open");
   document.body.style.overflow = "hidden";
@@ -9287,7 +9340,7 @@ function renderTab(tab) {
       if (hdr) hdr.style.top = "";
     }
   }
-  
+
   document.querySelectorAll(".nav-quick-btn").forEach(btn => btn.classList.remove("active"));
   if (tab === "ARCHIVE") {
     const b = document.querySelector(".nav-link-archive");
@@ -9299,7 +9352,21 @@ function renderTab(tab) {
 
   if (tab === "HOME") {
     renderLandingPage();
-  } else if (tab === "REVIEWS") {
+    return;
+  }
+
+  if (window.__CATALOGUE_SRC__ && !window.__catalogueLoaded) {
+    mainEl.innerHTML = `<div class="empty-state mono" style="padding:120px 20px;">LOADING COLLECTION...</div>`;
+    ensureCatalogueLoaded().then(() => {
+      if (currentTab === tab) {
+        renderTab(tab);
+        fetchProductsFromDB();
+      }
+    });
+    return;
+  }
+
+  if (tab === "REVIEWS") {
     renderReviews();
   } else if (tab === "INFO") {
     renderInfo();
@@ -9521,13 +9588,26 @@ if (!window.__heroChromeBound) {
 
 let _heroIntroPlayed = false;
 
+function getHeroCategoryCounts() {
+  if (window.__CATALOGUE_SRC__ && !window.__catalogueLoaded && window.__BOOT_COUNTS__) {
+    return window.__BOOT_COUNTS__;
+  }
+  return {
+    hoodies: HOODIES.filter(h => isProductReleased(h) && h.status !== "sold" && h.status !== "SOLD_OUT").length,
+    jackets: PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length,
+    premium: PREMIUM.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length,
+    pants: PANTS.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length
+  };
+}
+
 function updateLandingHeroCounts() {
     const heroSection = document.querySelector(".hero-cover-section");
     if (!heroSection) return;
-    const activeHoodies = HOODIES.filter(h => isProductReleased(h) && h.status !== "sold" && h.status !== "SOLD_OUT").length;
-    const activeJackets = PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length;
-    const activePremium = PREMIUM.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
-    const activePants = PANTS.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
+    const c = getHeroCategoryCounts();
+    const activeHoodies = c.hoodies;
+    const activeJackets = c.jackets;
+    const activePremium = c.premium;
+    const activePants = c.pants;
     const jacketsBtn = heroSection.querySelector(".hero-cover-actions .hero-cover-btn-jackets");
     const pantsBtn = heroSection.querySelector(".hero-cover-actions .hero-cover-btn-pants");
     const hoodiesBtn = heroSection.querySelector(".hero-cover-actions .hero-cover-btn-hoodies");
@@ -9540,10 +9620,11 @@ function updateLandingHeroCounts() {
 
 function renderLandingPage() {
     syncHeroChromeMetrics();
-    const activeHoodies = HOODIES.filter(h => isProductReleased(h) && h.status !== "sold" && h.status !== "SOLD_OUT").length;
-    const activeJackets = PRODUCTS.filter(j => isProductReleased(j) && j.status !== "sold" && j.status !== "SOLD_OUT").length;
-    const activePremium = PREMIUM.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
-    const activePants = PANTS.filter(p => isProductReleased(p) && p.status !== "sold" && p.status !== "SOLD_OUT").length;
+    const c = getHeroCategoryCounts();
+    const activeHoodies = c.hoodies;
+    const activeJackets = c.jackets;
+    const activePremium = c.premium;
+    const activePants = c.pants;
 
     const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const shouldAnimateHero = !_heroIntroPlayed && !prefersReducedMotion;
@@ -9620,25 +9701,19 @@ const ZORO_FRAMES = {
 };
 
 const _zoroCache = {};
-// Immediately preload center pose so hero character is ready instantly
-const _zoroCenterImg = new Image();
-_zoroCenterImg.src = ZORO_FRAMES.center;
-_zoroCache.center = _zoroCenterImg;
-
-// Defer directional frames until idle to avoid competing with hero render
-const _preloadOtherZoroFrames = () => {
+function preloadZoroCharacterFrames() {
+  if (!_zoroCache.center) {
+    const cImg = new Image();
+    cImg.src = ZORO_FRAMES.center;
+    _zoroCache.center = cImg;
+  }
   ['left', 'right', 'up', 'down'].forEach(function(key) {
     if (!_zoroCache[key]) {
-      var img = new Image();
+      const img = new Image();
       img.src = ZORO_FRAMES[key];
       _zoroCache[key] = img;
     }
   });
-};
-if (typeof requestIdleCallback === 'function') {
-  requestIdleCallback(_preloadOtherZoroFrames, { timeout: 1500 });
-} else {
-  setTimeout(_preloadOtherZoroFrames, 600);
 }
 
 // ZORO voice interaction (on-demand cached audio player)
@@ -9658,6 +9733,7 @@ function initHeroCharacter() {
   const container = document.querySelector('.hero-video-container');
   const panel = document.getElementById('heroCharPanel');
   if (!container || !panel) return;
+  preloadZoroCharacterFrames();
 
   if (window.__charCleanup) {
     window.__charCleanup();
@@ -9981,7 +10057,7 @@ function renderCatalogueView(items) {
 
     card.innerHTML = `
       <div class="card-img-wrap">
-        <img src="${optImgUrl(imgs[0])}" data-fallback-src="${escapeHtml(imgs[0])}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="${escapeHtml(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" ${i < 2 ? 'fetchpriority="high"' : ''} decoding="async">
+        <img src="${optCardImgUrl(imgs[0])}" data-fallback-src="${escapeHtml(imgs[0])}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="${escapeHtml(p.name)}" width="300" height="400" loading="${i < 2 ? 'eager' : 'lazy'}" ${i < 2 ? 'fetchpriority="high"' : 'fetchpriority="low"'} decoding="async">
         <div class="card-id mono">${escapeHtml(p.id)}</div>
         ${isSold ? '<div class="sold-tag">Sold Out</div>' : (isBrandNewPants ? '<div class="new-tag mono">NEW</div>' : '')}
       </div>
@@ -10108,6 +10184,7 @@ function renderReviews() {
    CHECKOUT PAGE & ORDER PLACEMENT FLOW (1-OF-1 ATOMIC CHECKOUT)
 ========================================================================= */
 async function startCheckout() {
+  await ensureCatalogueLoaded();
   ensureRazorpaySDK();
   try {
     const rawDraft = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
@@ -11512,13 +11589,49 @@ async function fetchProductsFromDB(force = false) {
   return _fetchingProductsPromise;
 }
 
+async function fetchSummaryCountsFromDB() {
+  try {
+    const res = await fetchWithTimeout("/api/products?summary=1", {}, 10000);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.success || !Array.isArray(data.products)) return;
+    const map = new Map();
+    const counts = { jackets: 0, hoodies: 0, premium: 0, pants: 0 };
+    for (const p of data.products) {
+      map.set(p.id, p);
+      if (p.status === 'AVAILABLE' && isProductReleased(p)) {
+        if (p.category === 'HOODIES') counts.hoodies++;
+        else if (p.category === 'PREMIUM') counts.premium++;
+        else if (p.category === 'PANTS') counts.pants++;
+        else counts.jackets++;
+      }
+    }
+    window.__summaryStatusMap = map;
+    window.__BOOT_COUNTS__ = counts;
+    applySummaryStatuses();
+    if (currentTab === 'HOME' && document.querySelector('.hero-cover-section')) {
+      updateLandingHeroCounts();
+    }
+  } catch (e) {}
+}
+
 // Initialize route based on URL and load database catalogue cleanly after first paint
 handleInitialRoute();
 updateCartBadges();
-if (typeof requestAnimationFrame === 'function') {
-  requestAnimationFrame(() => setTimeout(fetchProductsFromDB, 50));
+if (currentTab === 'HOME') {
+  const startHomeBackground = () => {
+    setTimeout(() => {
+      ensureCatalogueLoaded();
+      fetchSummaryCountsFromDB();
+    }, 900);
+  };
+  if (document.readyState === 'complete') {
+    startHomeBackground();
+  } else {
+    window.addEventListener('load', startHomeBackground, { once: true });
+  }
 } else {
-  setTimeout(fetchProductsFromDB, 50);
+  ensureCatalogueLoaded().then(() => fetchProductsFromDB());
 }
 
 </script>
